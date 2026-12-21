@@ -1,0 +1,41 @@
+// Cloudflare Worker for Solicon ($LEX).
+// One Worker serves the API (worker/) and the built static site (dist/).
+// Deploy via Cloudflare dashboard Workers Builds (see docs/DEPLOY.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "solicon",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-11-01",
+  "observability": { "enabled": true },
+
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "solicon",
+      "database_id": "4d69c927-92ae-4454-a2db-6d446224d141",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Daily cleanup of expired rate-limit buckets.
+  "triggers": { "crons": ["17 3 * * *"] },
+
+  // Preserve dashboard-configured vars/secrets across deploys.
+  "keep_vars": true,
+
+  "vars": {
+    "SITE_NAME": "Solicon",
+    "TOKEN_SYMBOL": "$LEX",
+    // Empty until the $LEX SPL mint is live. UI renders Pre-Launch TBD state while empty.
+    "LEX_MINT": ""
+    // RATE_LIMIT_SALT is configured as a Cloudflare Worker Secret (never committed here).
+  }
+}

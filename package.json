@@ -1,0 +1,33 @@
+{
+  "name": "solicon",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Solicon ($LEX): Interactive Solana dictionary, slang decoder, and crypto encyclopedia.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+    "preview": "vite build && wrangler dev --port 8788",
+    "db:migrate:local": "wrangler d1 migrations apply solicon --local",
+    "db:migrate": "wrangler d1 migrations apply solicon --remote",
+    "deploy": "vite build && wrangler deploy && wrangler d1 migrations apply solicon --remote"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/newsreader": "^5.2.5",
+    "@fontsource/plus-jakarta-sans": "^5.2.5",
+    "@wallet-standard/app": "^1.1.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250501.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "wrangler": "^4.14.0"
+  }
+}
