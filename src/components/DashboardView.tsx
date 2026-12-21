@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import {
+  LEXICON_CHAINS,
   LEXICON_ENTRIES,
   getEntryBySlug,
   getWordOfTheDay,
@@ -108,7 +109,7 @@ export function DashboardView({
             <span>{utcDate} UTC</span>
           </p>
           <h1 id="dashboard-heading" className="dash-title">
-            Decode Solana slang, fast.
+            Decode crypto slang across every chain.
           </h1>
         </div>
 
@@ -208,7 +209,7 @@ export function DashboardView({
         >
           <span className="telemetry-label">Dictionary</span>
           <span className="telemetry-value">{LEXICON_ENTRIES.length}</span>
-          <span className="telemetry-sub">curated terms →</span>
+          <span className="telemetry-sub">{LEXICON_CHAINS.length} ecosystems →</span>
         </button>
         <button
           type="button"
@@ -289,7 +290,7 @@ export function DashboardView({
                       onClick={() => setInspectedSlug(entry.slug)}
                     >
                       <span className="ledger-term">{entry.term}</span>
-                      <span className="ledger-meta">{entry.category}</span>
+                      <span className="ledger-meta">{entry.chain}</span>
                     </button>
                     <button
                       type="button"
@@ -382,6 +383,7 @@ export function DashboardView({
             <p className="entry-phonetic" style={{ marginBottom: "0.95rem" }}>
               <span className="ipa">{inspected.phonetic}</span>
               <span className="entry-pos">{inspected.partOfSpeech}</span>
+              <span className="chain-tag">{inspected.chain}</span>
               <span>· {inspected.category}</span>
             </p>
 
@@ -391,8 +393,8 @@ export function DashboardView({
             </div>
 
             <div className="detail-section">
-              <span className="detail-label">Solana Context</span>
-              <p className="detail-text">{inspected.solanaContext}</p>
+              <span className="detail-label">{inspected.chain} Context</span>
+              <p className="detail-text">{inspected.chainContext}</p>
             </div>
 
             <div className="detail-section">

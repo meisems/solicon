@@ -1371,6 +1371,17 @@ button.telemetry-cell:hover {
 
 .entry-phonetic .ipa { font-family: var(--font-serif); font-style: italic; }
 .entry-pos { font-family: var(--font-mono); font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.chain-tag {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.44rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
 
 .signal-tag {
   font-family: var(--font-mono);

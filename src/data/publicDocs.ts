@@ -18,7 +18,7 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
     group: "Start Here",
     title: "What Solicon Is",
     summary:
-      "Solicon ($LEX) is a public workbench combining an interactive Solana & crypto slang dictionary, a live CT tweet decoder, and a structured Solana encyclopedia.",
+      "Solicon ($LEX) is a public workbench combining an interactive multi-chain crypto slang dictionary, a live CT tweet decoder, and a structured encyclopedia.",
     paragraphs: [
       "The core curated dictionary, encyclopedia guides, and slang decoder are embedded directly in the web app for fast offline-friendly reading with zero login required.",
       "Community upvotes and new entry suggestions are backed by Cloudflare D1 when configured by the site operator. If the database is unavailable or unconfigured in a local preview, the app stays readable in seed-only mode and reports that status honestly.",

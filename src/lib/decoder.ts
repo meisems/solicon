@@ -39,6 +39,16 @@ export const SAMPLE_TWEETS: SampleTweet[] = [
     label: "CT sentiment",
     text: "Pure PvP chop today, total goblin town vibes. Half the timeline is calling every move a psyop or pure LARP while bagholders cope and seethe. If you're down bad, close the charts and touch grass, fren. WAGMI.",
   },
+  {
+    id: "btc-eth-l2",
+    label: "Bitcoin & ETH L2s",
+    text: "Bitcoin mempool cleared after the Runes and Ordinals hype, so I consolidated UTXOs and kept stacking sats in cold storage. On Ethereum, blobs cut rollup fees below a cent — just revoke any stale infinite approval before escaping the dark forest.",
+  },
+  {
+    id: "perps-ct",
+    label: "Perps & CT culture",
+    text: "Don't midcurve a god candle after open interest spikes with deeply negative funding rate — classic short squeeze fuel on perps. Stay delta-neutral, avoid roundtripping a 10x bag, and ignore FUD. Based and SAFU.",
+  },
 ];
 
 interface PatternToken {

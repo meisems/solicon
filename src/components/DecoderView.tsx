@@ -144,6 +144,7 @@ export function DecoderView({ onOpenTerm, onRequestSubmitTerm }: DecoderViewProp
                       <div className="gloss-head">
                         <span className="gloss-term">{entry.term}</span>
                         <span className="entry-phonetic" style={{ marginTop: 0 }}>
+                          <span className="chain-tag">{entry.chain}</span>
                           <span className="ipa">{entry.phonetic}</span>
                         </span>
                       </div>

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LEXICON_CATEGORIES,
+  LEXICON_CHAINS,
   LEXICON_ENTRIES,
   getAlphabetLetters,
   getEntryBySlug,
   getWordOfTheDay,
+  type ChainScope,
   type LexiconCategory,
   type LexiconEntry,
 } from "../data/lexicon";
@@ -46,6 +48,7 @@ export function LexiconView({
 }: LexiconViewProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<LexiconCategory | "All">("All");
+  const [chain, setChain] = useState<ChainScope | "All Chains">("All Chains");
   const [letter, setLetter] = useState<string | null>(null);
   const [submitOpen, setSubmitOpen] = useState(initialSubmitOpen);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -88,17 +91,19 @@ export function LexiconView({
     const q = query.trim().toLowerCase();
     return LEXICON_ENTRIES.filter((entry) => {
       if (category !== "All" && entry.category !== category) return false;
+      if (chain !== "All Chains" && entry.chain !== chain) return false;
       if (letter && entry.term[0].toUpperCase() !== letter) return false;
       if (!q) return true;
       return (
         entry.term.toLowerCase().includes(q) ||
         entry.aliases.some((a) => a.toLowerCase().includes(q)) ||
         entry.definition.toLowerCase().includes(q) ||
-        entry.solanaContext.toLowerCase().includes(q) ||
-        entry.category.toLowerCase().includes(q)
+        entry.chainContext.toLowerCase().includes(q) ||
+        entry.category.toLowerCase().includes(q) ||
+        entry.chain.toLowerCase().includes(q)
       );
     }).sort((a, b) => a.term.localeCompare(b.term));
-  }, [query, category, letter]);
+  }, [query, category, chain, letter]);
 
   const activeEntry = selectedSlug ? getEntryBySlug(selectedSlug) : undefined;
   const referencingArticles = activeEntry
@@ -110,16 +115,19 @@ export function LexiconView({
       <div className="edition-hero">
         <div>
           <p className="kicker">
-            <span>Volume I · Dictionary</span>
+            <span>Volume I · Multi-Chain Dictionary</span>
             <span aria-hidden="true">·</span>
             <span>{LEXICON_ENTRIES.length} curated entries</span>
+            <span aria-hidden="true">·</span>
+            <span>{LEXICON_CHAINS.length} ecosystems</span>
           </p>
           <h1 id="lexicon-heading" className="page-title">
-            The living lexicon of Solana &amp; crypto slang.
+            The living lexicon of every chain’s crypto slang.
           </h1>
           <p className="page-lead">
-            Plain-English definitions, pronunciation, on-chain context, and real usage quotes —
-            cross-linked straight to our Solana Encyclopedia and live Slang Decoder.
+            Plain-English definitions across Solana, Bitcoin, Ethereum &amp; L2s, BNB Chain,
+            Hyperliquid, Sui, Cosmos, and TON — cross-linked to our Encyclopedia and live Slang
+            Decoder.
           </p>
         </div>
 
@@ -171,6 +179,20 @@ export function LexiconView({
           </button>
         </div>
 
+        <div className="filter-pills" role="group" aria-label="Filter by chain ecosystem">
+          {(["All Chains", ...LEXICON_CHAINS] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`pill-btn pill-compact ${chain === c ? "is-active" : ""}`}
+              aria-pressed={chain === c}
+              onClick={() => setChain(c)}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
         <div className="filter-pills" role="group" aria-label="Filter by category">
           {(["All", ...LEXICON_CATEGORIES] as const).map((cat) => (
             <button
@@ -202,6 +224,7 @@ export function LexiconView({
         <div className="results-summary">
           <span>
             Showing {filtered.length} of {LEXICON_ENTRIES.length} entries
+            {chain !== "All Chains" ? ` · ${chain}` : ""}
             {letter ? ` · Letter ${letter}` : ""}
             {category !== "All" ? ` · ${category}` : ""}
           </span>
@@ -224,6 +247,7 @@ export function LexiconView({
             onClick={() => {
               setQuery("");
               setCategory("All");
+              setChain("All Chains");
               setLetter(null);
             }}
           >
@@ -249,6 +273,7 @@ export function LexiconView({
                     <div className="entry-phonetic">
                       <span className="ipa">{entry.phonetic}</span>
                       <span className="entry-pos">{entry.partOfSpeech}</span>
+                      <span className="chain-tag">{entry.chain}</span>
                     </div>
                   </div>
                   <span className={`signal-tag signal-${entry.signal}`}>
@@ -318,7 +343,7 @@ export function LexiconView({
             <div className="modal-head">
               <div>
                 <p className="kicker" style={{ marginBottom: "0.3rem" }}>
-                  {activeEntry.category} · {activeEntry.partOfSpeech}
+                  {activeEntry.chain} · {activeEntry.category} · {activeEntry.partOfSpeech}
                 </p>
                 <h2 id="entry-modal-title" className="entry-headword" style={{ fontSize: "2rem" }}>
                   {activeEntry.term}
@@ -346,8 +371,8 @@ export function LexiconView({
             </div>
 
             <div className="detail-section">
-              <span className="detail-label">Solana Context</span>
-              <p className="detail-text">{activeEntry.solanaContext}</p>
+              <span className="detail-label">{activeEntry.chain} Context</span>
+              <p className="detail-text">{activeEntry.chainContext}</p>
             </div>
 
             <div className="detail-section">
