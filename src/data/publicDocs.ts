@@ -100,12 +100,13 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
     paragraphs: [
       "Solicon uses zero third-party analytics trackers, zero external font CDNs, and zero ad cookies. Theme preference (`solicon-theme`) is saved strictly in browser `localStorage`, and the one-time boot flag (`solicon-booted`) uses `sessionStorage`.",
       "When rate limiting runs on the backend, client IP addresses are combined with a server-side secret salt and hashed with SHA-256 before writing temporary rate-limit counters; raw IP addresses are never stored in D1. Expired rate-limit buckets are purged daily by a scheduled cleanup task.",
+      "Offline viewing is powered by a versioned Service Worker (`/sw.js`) built from `/precache-manifest.json`. It precaches the app shell, latin WOFF2 fonts, and both WebP editorial backgrounds so all Dictionary terms, Encyclopedia guides, and the client-side Slang Decoder work offline. All `/api/*` endpoints are strictly excluded from Service Worker caching and return `503` offline JSON instead of stale data. Older caches are deleted automatically on deploy activation.",
     ],
     bullets: [
       "Hashed JS/CSS/font assets under /assets/*: Cache-Control: public, max-age=31536000, immutable.",
-      "HTML routes (/ , /dictionary, /encyclopedia/*, /docs/*) and /theme-init.js: Cache-Control: no-cache.",
+      "HTML routes (/ , /dictionary, /encyclopedia/*, /docs/*), /theme-init.js, /sw.js, /manifest.webmanifest, and /precache-manifest.json: Cache-Control: no-cache.",
       "Static background WebP images & favicon: Cache-Control: public, max-age=86400.",
-      "All /api/* JSON endpoints: Cache-Control: no-store.",
+      "All /api/* JSON endpoints: Cache-Control: no-store (never cached by browser, CDN, or Service Worker).",
     ],
   },
   {

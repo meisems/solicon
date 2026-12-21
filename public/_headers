@@ -27,6 +27,12 @@
   Cache-Control: no-cache
 /theme-init.js
   Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/precache-manifest.json
+  Cache-Control: no-cache
 /favicon.svg
   Cache-Control: public, max-age=86400
 /bg-light.webp

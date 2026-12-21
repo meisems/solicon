@@ -12,6 +12,7 @@ import { TokenView } from "./components/TokenView";
 import { DocsView } from "./components/DocsView";
 import { LEXICON_ENTRIES } from "./data/lexicon";
 import { ENCYCLOPEDIA_ARTICLES } from "./data/encyclopedia";
+import { registerOfflineSupport } from "./lib/offline";
 import {
   DEFAULT_CONFIG,
   fetchConfig,
@@ -105,6 +106,12 @@ export default function App() {
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletName, setWalletName] = useState<string | null>(null);
 
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  const [offlineReady, setOfflineReady] = useState(false);
+  const [applyUpdateFn, setApplyUpdateFn] = useState<(() => void) | null>(null);
+
   const navigate = useCallback((next: RouteKey, subSlug: string | null = null) => {
     setRoute(next);
     setRailOpen(false);
@@ -177,6 +184,27 @@ export default function App() {
   useEffect(() => {
     void syncRemote();
     return () => abortRef.current?.abort();
+  }, [syncRemote]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      void syncRemote();
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+
+    const disposeSw = registerOfflineSupport({
+      onReady: () => setOfflineReady(true),
+      onUpdateReady: (apply) => setApplyUpdateFn(() => apply),
+    });
+
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      disposeSw();
+    };
   }, [syncRemote]);
 
   const handleUpvote = useCallback(async (slug: string) => {
@@ -290,15 +318,21 @@ export default function App() {
           <div className="rail-footer">
             <div className="rail-status">
               <span
-                className={`status-dot ${storageMode === "d1" ? "is-live" : ""}`}
+                className={`status-dot ${isOnline && storageMode === "d1" ? "is-live" : ""}`}
                 aria-hidden="true"
               />
               <span>
-                {storageMode === "d1"
-                  ? "D1 database live"
-                  : storageMode === "loading"
-                    ? "Syncing D1…"
-                    : "Seed catalog mode"}
+                {!isOnline
+                  ? "Offline mode"
+                  : storageMode === "d1"
+                    ? offlineReady
+                      ? "D1 live · Offline ready"
+                      : "D1 database live"
+                    : storageMode === "loading"
+                      ? "Syncing D1…"
+                      : offlineReady
+                        ? "Offline ready"
+                        : "Seed catalog mode"}
               </span>
             </div>
             <div className="rail-controls">
@@ -365,6 +399,32 @@ export default function App() {
           </header>
 
           <main id="main-content" className="main-content">
+            {!isOnline && (
+              <div className="offline-banner" role="status" aria-live="polite">
+                <span>
+                  You are viewing Solicon offline. All {LEXICON_ENTRIES.length} Dictionary terms,{" "}
+                  {ENCYCLOPEDIA_ARTICLES.length} Encyclopedia guides, and Slang Decoder work
+                  normally. Live votes and submissions resume when reconnected.
+                </span>
+              </div>
+            )}
+
+            {applyUpdateFn && (
+              <div className="update-banner" role="status" aria-live="polite">
+                <span>A newer offline edition of Solicon is ready.</span>
+                <button
+                  type="button"
+                  className="btn-secondary btn-compact"
+                  onClick={() => {
+                    applyUpdateFn();
+                    window.location.reload();
+                  }}
+                >
+                  Refresh for update
+                </button>
+              </div>
+            )}
+
             <LexiconIndexer
               loading={indexerLoading}
               stageLabel={indexerStage}

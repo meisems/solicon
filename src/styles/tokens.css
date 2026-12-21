@@ -5,10 +5,10 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Light theme — Archival Folio */
-  --bg: #f6f3ec;
-  --bg-veil: rgba(246, 243, 236, 0.56);
-  --bg-elevated: rgba(251, 249, 244, 0.88);
-  --bg-rail: rgba(246, 243, 236, 0.86);
+  --bg: #f4efe6;
+  --bg-veil: rgba(246, 243, 236, 0.22);
+  --bg-elevated: rgba(251, 249, 244, 0.82);
+  --bg-rail: rgba(246, 243, 236, 0.8);
   --bg-subtle: rgba(232, 226, 212, 0.78);
   --bg-inset: #e6e0d2;
   --bg-image: url("/bg-light.webp");
@@ -52,10 +52,10 @@
 :root[data-theme="dark"] {
   /* Dark theme — Obsidian Terminal */
   --bg: #0b0d10;
-  --bg-veil: rgba(9, 11, 15, 0.58);
-  --bg-elevated: rgba(16, 20, 27, 0.84);
-  --bg-rail: rgba(11, 13, 18, 0.88);
-  --bg-subtle: rgba(28, 34, 45, 0.82);
+  --bg-veil: rgba(9, 11, 16, 0.28);
+  --bg-elevated: rgba(14, 18, 25, 0.78);
+  --bg-rail: rgba(10, 13, 18, 0.84);
+  --bg-subtle: rgba(28, 34, 45, 0.8);
   --bg-inset: #1f2630;
   --bg-image: url("/bg-dark.webp");
 
