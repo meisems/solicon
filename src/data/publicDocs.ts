@@ -4,6 +4,7 @@
 
 export interface PublicDocSection {
   id: string;
+  group: "Start Here" | "Guides" | "Platform";
   title: string;
   summary: string;
   paragraphs: string[];
@@ -14,42 +15,47 @@ export interface PublicDocSection {
 export const PUBLIC_DOCS: PublicDocSection[] = [
   {
     id: "overview",
+    group: "Start Here",
     title: "What Solicon Is",
     summary:
-      "Solicon ($LEX) is a public reference combining an interactive Solana & crypto slang dictionary, a live CT tweet decoder, and a structured Solana encyclopedia.",
+      "Solicon ($LEX) is a public workbench combining an interactive Solana & crypto slang dictionary, a live CT tweet decoder, and a structured Solana encyclopedia.",
     paragraphs: [
-      "The core curated dictionary, encyclopedia articles, and slang decoder are embedded directly in the web app for fast offline-friendly reading with zero login required.",
-      "Community upvotes and new entry suggestions are backed by an optional Cloudflare D1 database when configured by the site operator. If the database is unavailable or unconfigured in a local preview, the app stays readable in seed-only mode and reports that status honestly.",
+      "The core curated dictionary, encyclopedia guides, and slang decoder are embedded directly in the web app for fast offline-friendly reading with zero login required.",
+      "Community upvotes and new entry suggestions are backed by Cloudflare D1 when configured by the site operator. If the database is unavailable or unconfigured in a local preview, the app stays readable in seed-only mode and reports that status honestly.",
+      "Editorial background textures (`bg-light.webp` and `bg-dark.webp`) were generated with AI tooling (built-in image-generator) and optimized to WebP. Interface layout, typography system, SVG brand marks, and code are authored for Solicon.",
     ],
   },
   {
-    id: "dictionary-and-shortcuts",
+    id: "dictionary",
+    group: "Guides",
     title: "Using the Dictionary",
     summary:
-      "Filter by category, jump across the A–Z index rail, or press / anywhere to search instantly.",
+      "Filter by category, jump across the A–Z index rail, inspect entries in the Dashboard split pane, or press / to search instantly.",
     paragraphs: [
       "Each entry includes phonetic pronunciation, part of speech, signal classification (Solana Core, Neutral, or Caution), plain-English definition, Solana-specific context, usage example, etymology, and clickable related terms.",
-      "Clicking a term opens its full reference modal, which also links directly to any Encyclopedia guides that reference the term.",
+      "Clicking any headword opens its full reference view, which also links directly to any Encyclopedia guides that reference the term.",
     ],
     bullets: [
-      "Press / to focus the Dictionary search input immediately.",
-      "Press Escape to close any open modal or detail drawer.",
-      "Use the A–Z index rail to narrow terms by starting letter; click again to clear.",
-      "Click any upvote button to record a community vote (deduplicated per network hash).",
+      "Press / to focus the search input immediately.",
+      "Press Escape to close any open modal or slide-over menu.",
+      "Use the Dashboard ledger tabs (Top Voted, Solana Core, Caution, Memecoins) for fast side-by-side inspection.",
+      "Use the full Dictionary page (/dictionary) for the complete A–Z index rail.",
     ],
   },
   {
     id: "encyclopedia",
+    group: "Guides",
     title: "Using the Encyclopedia",
     summary:
-      "Structured, long-form Solana explainers cross-linked directly to Dictionary headwords.",
+      "Dedicated URL subpages for long-form Solana explainers cross-linked directly to Dictionary headwords.",
     paragraphs: [
-      "Encyclopedia guides cover Solana architecture (Proof of History, slots, epochs, SPL tokens, ATAs, rent, validators, LSTs), execution and MEV, memecoin launch mechanics, security hygiene, DeFi pools, and Crypto Twitter linguistics.",
-      "Every article includes section navigation, highlighted key takeaways, and clickable Referenced Lexicon Terms chips that jump straight into the corresponding Dictionary entry.",
+      "Encyclopedia guides live at clean shareable URLs under `/encyclopedia/<slug>` and cover Solana architecture (Proof of History, slots, epochs, SPL tokens, ATAs, rent, validators, LSTs), execution and MEV, memecoin launch mechanics, security hygiene, DeFi pools, and Crypto Twitter linguistics.",
+      "Every guide includes section navigation, highlighted key takeaways, and clickable Referenced Lexicon Terms chips that open the corresponding Dictionary entry.",
     ],
   },
   {
     id: "decoder",
+    group: "Guides",
     title: "Slang Decoder",
     summary:
       "Paste any Solana tweet, chat snippet, or thread to highlight and translate recognized slang in real time.",
@@ -58,13 +64,14 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
       "Matching uses a case-insensitive longest-match-first rule over all Dictionary terms and aliases with alphanumeric word boundaries, so multi-word phrases like 'exit liquidity' or 'cooked RPC' win over shorter contained words.",
     ],
     bullets: [
+      "Try quick decoding right inside the Dashboard mini-decoder, or open /decoder for the full split transcript.",
       "Click, tap, or keyboard-focus any highlighted phrase to inspect its inline gloss card.",
-      "Use the built-in sample tweets to test the decoder in one click.",
-      "Spot a missing slang word? Use the Submit Missing Slang action right below the breakdown.",
+      "Spot a missing slang word? Use Submit Missing Slang to send it to the moderation queue.",
     ],
   },
   {
-    id: "submissions-and-voting",
+    id: "submissions",
+    group: "Platform",
     title: "Community Submissions & Voting",
     summary:
       "How term/topic suggestions and upvotes are validated, moderated, and rate-limited.",
@@ -74,32 +81,36 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
     ],
   },
   {
-    id: "wallet-and-token",
+    id: "wallet-token",
+    group: "Platform",
     title: "Wallet & $LEX Token Status",
     summary:
       "Standard Solana wallet detection and truthful token launch boundaries.",
     paragraphs: [
       "Solicon detects Solana Wallet Standard browser extensions (such as Phantom, Solflare, and Backpack) directly in your browser. Connecting a wallet only shares your public address for display — Solicon never requests transaction signing or private keys in v1.",
-      "The $LEX token status shown on the Token page reads live from `/api/config`. When no mint address is configured, the page truthfully displays a Pre-Launch (TBD) state with zero fabricated prices, charts, or market caps. Proposed utilities are explicitly labeled as planned roadmap items.",
+      "The $LEX token status shown on `/token` reads live from `/api/config`. When no mint address is configured, the page truthfully displays a Pre-Launch (TBD) state with zero fabricated prices, charts, or market caps. Proposed utilities are explicitly labeled as planned roadmap items.",
     ],
   },
   {
-    id: "privacy-and-caching",
+    id: "privacy-caching",
+    group: "Platform",
     title: "Privacy, Storage & Caching Policy",
     summary:
       "What Solicon stores, how long it stays, and how responses are cached.",
     paragraphs: [
-      "Solicon uses zero third-party analytics trackers, zero external font CDNs, and zero ad cookies. Theme preference (`solicon-theme`) is saved strictly in browser `localStorage`.",
-      "When rate limiting runs on the backend, client IP addresses are combined with a server-side salt and hashed with SHA-256 before writing temporary rate-limit counters; raw IP addresses are never stored in D1. Expired rate-limit buckets are purged daily by a scheduled cleanup task.",
+      "Solicon uses zero third-party analytics trackers, zero external font CDNs, and zero ad cookies. Theme preference (`solicon-theme`) is saved strictly in browser `localStorage`, and the one-time boot flag (`solicon-booted`) uses `sessionStorage`.",
+      "When rate limiting runs on the backend, client IP addresses are combined with a server-side secret salt and hashed with SHA-256 before writing temporary rate-limit counters; raw IP addresses are never stored in D1. Expired rate-limit buckets are purged daily by a scheduled cleanup task.",
     ],
     bullets: [
       "Hashed JS/CSS/font assets under /assets/*: Cache-Control: public, max-age=31536000, immutable.",
-      "HTML routes and /theme-init.js: Cache-Control: no-cache (revalidate on deploy).",
-      "All /api/* JSON endpoints: Cache-Control: no-store (never cached by browsers or shared CDNs).",
+      "HTML routes (/ , /dictionary, /encyclopedia/*, /docs/*) and /theme-init.js: Cache-Control: no-cache.",
+      "Static background WebP images & favicon: Cache-Control: public, max-age=86400.",
+      "All /api/* JSON endpoints: Cache-Control: no-store.",
     ],
   },
   {
-    id: "public-api",
+    id: "api",
+    group: "Platform",
     title: "Public API Reference",
     summary:
       "Read and write endpoints exposed by the Solicon Worker.",
@@ -116,12 +127,17 @@ POST /api/submissions        -> 201 { id, status: "pending" }    (5 req / hr / h
   },
   {
     id: "troubleshooting",
+    group: "Start Here",
     title: "Limitations & Troubleshooting",
     summary:
       "Known boundaries in v1 and quick steps for common issues.",
     paragraphs: [
-      "If no Solana wallet is detected when clicking Connect Wallet, install a Wallet Standard compatible browser extension (or refresh after unlocking it). Mobile wallets without an in-app browser extension cannot connect through desktop browser extensions.",
-      "If upvotes or submissions show a service-unavailable notice, either the local D1 database has not been migrated or the site is running in static preview mode. You can still browse the full Dictionary, read every Encyclopedia article, and run the Slang Decoder offline.",
+      "If no Solana wallet is detected when clicking Wallet, install a Wallet Standard compatible browser extension (or refresh after unlocking it). Mobile wallets without an in-app browser extension cannot connect through desktop browser extensions.",
+      "If upvotes or submissions show a service-unavailable notice, either the local D1 database has not been migrated or the site is running in static preview mode. You can still browse the Dashboard, Dictionary, Encyclopedia, and Slang Decoder offline.",
     ],
   },
 ];
+
+export function getDocById(id: string): PublicDocSection | undefined {
+  return PUBLIC_DOCS.find((doc) => doc.id === id);
+}

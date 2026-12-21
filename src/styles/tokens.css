@@ -6,41 +6,45 @@
 
   /* Light theme — Archival Folio */
   --bg: #f6f3ec;
-  --bg-elevated: #fbf9f4;
-  --bg-subtle: #ede8dc;
+  --bg-veil: rgba(246, 243, 236, 0.56);
+  --bg-elevated: rgba(251, 249, 244, 0.88);
+  --bg-rail: rgba(246, 243, 236, 0.86);
+  --bg-subtle: rgba(232, 226, 212, 0.78);
   --bg-inset: #e6e0d2;
+  --bg-image: url("/bg-light.webp");
+
   --ink: #161614;
-  --ink-secondary: #524f47;
-  --ink-muted: #6e6a60;
-  --border: #dcd6c8;
-  --border-strong: #bfb7a4;
+  --ink-secondary: #4a4740;
+  --ink-muted: #676359;
+  --border: rgba(22, 22, 20, 0.13);
+  --border-strong: rgba(22, 22, 20, 0.24);
 
   --accent: #c23e26;
-  --accent-soft: rgba(194, 62, 38, 0.1);
+  --accent-soft: rgba(194, 62, 38, 0.11);
   --accent-ink: #ffffff;
 
-  --solana: #0d7a54;
-  --solana-soft: rgba(13, 122, 84, 0.11);
+  --solana: #0b6f4c;
+  --solana-soft: rgba(11, 111, 76, 0.11);
 
-  --caution: #a44a07;
+  --caution: #9a4406;
   --caution-soft: rgba(180, 83, 9, 0.12);
 
-  --focus-ring: #0d7a54;
-  --mark-bg: rgba(13, 122, 84, 0.14);
+  --focus-ring: #0b6f4c;
+  --mark-bg: rgba(11, 111, 76, 0.14);
   --mark-bg-active: rgba(194, 62, 38, 0.18);
-  --mark-border: rgba(13, 122, 84, 0.45);
+  --mark-border: rgba(11, 111, 76, 0.45);
   --mark-border-active: #c23e26;
 
-  --shadow-modal: 0 24px 64px rgba(22, 22, 20, 0.18);
+  --shadow-modal: 0 24px 64px rgba(22, 22, 20, 0.2);
   --shadow-pop: 0 12px 32px rgba(22, 22, 20, 0.14);
 
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
 
-  --max-width: 1220px;
-  --header-height: 66px;
+  --rail-width: 248px;
+  --mobile-bar-height: 60px;
 
   color-scheme: light;
 }
@@ -48,24 +52,28 @@
 :root[data-theme="dark"] {
   /* Dark theme — Obsidian Terminal */
   --bg: #0b0d10;
-  --bg-elevated: #12161c;
-  --bg-subtle: #181d25;
+  --bg-veil: rgba(9, 11, 15, 0.58);
+  --bg-elevated: rgba(16, 20, 27, 0.84);
+  --bg-rail: rgba(11, 13, 18, 0.88);
+  --bg-subtle: rgba(28, 34, 45, 0.82);
   --bg-inset: #1f2630;
+  --bg-image: url("/bg-dark.webp");
+
   --ink: #eceae2;
-  --ink-secondary: #a4abb5;
-  --ink-muted: #7f8794;
-  --border: #232a35;
-  --border-strong: #36404f;
+  --ink-secondary: #a8b0bc;
+  --ink-muted: #848d9b;
+  --border: rgba(236, 234, 226, 0.11);
+  --border-strong: rgba(236, 234, 226, 0.24);
 
   --accent: #b388ff;
-  --accent-soft: rgba(179, 136, 255, 0.14);
+  --accent-soft: rgba(179, 136, 255, 0.15);
   --accent-ink: #0b0d10;
 
   --solana: #14f195;
   --solana-soft: rgba(20, 241, 149, 0.12);
 
   --caution: #f59e0b;
-  --caution-soft: rgba(245, 158, 11, 0.14);
+  --caution-soft: rgba(245, 158, 11, 0.15);
 
   --focus-ring: #14f195;
   --mark-bg: rgba(20, 241, 149, 0.13);
@@ -73,13 +81,13 @@
   --mark-border: rgba(20, 241, 149, 0.48);
   --mark-border-active: #b388ff;
 
-  --shadow-modal: 0 24px 72px rgba(0, 0, 0, 0.62);
-  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-modal: 0 24px 72px rgba(0, 0, 0, 0.65);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
 
   color-scheme: dark;
 }
 
-/* Circular Folio Aperture reveal via View Transitions API (R05) */
+/* Diagonal Folio Page-Turn Wipe via View Transitions API (R05) */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
@@ -87,16 +95,29 @@
     mix-blend-mode: normal;
   }
 
-  ::view-transition-new(root) {
-    animation: folio-aperture-reveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  :root[data-theme-dir="to-dark"]::view-transition-new(root) {
+    animation: folio-turn-to-dark 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  @keyframes folio-aperture-reveal {
+  :root[data-theme-dir="to-light"]::view-transition-new(root) {
+    animation: folio-turn-to-light 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes folio-turn-to-dark {
     from {
-      clip-path: circle(0% at var(--vt-x, 92%) var(--vt-y, 34px));
+      clip-path: polygon(100% 100%, 100% 100%, 100% 100%);
     }
     to {
-      clip-path: circle(150% at var(--vt-x, 92%) var(--vt-y, 34px));
+      clip-path: polygon(-120% 100%, 100% -120%, 100% 100%);
+    }
+  }
+
+  @keyframes folio-turn-to-light {
+    from {
+      clip-path: polygon(0 0, 0 0, 0 0);
+    }
+    to {
+      clip-path: polygon(0 0, 240% 0, 0 240%);
     }
   }
 }

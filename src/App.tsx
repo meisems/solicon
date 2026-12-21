@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandMark } from "./components/BrandMark";
+import { BootSequence } from "./components/BootSequence";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { WalletButton } from "./components/WalletButton";
 import { LexiconIndexer } from "./components/LexiconIndexer";
+import { DashboardView } from "./components/DashboardView";
 import { LexiconView } from "./components/LexiconView";
 import { EncyclopediaView } from "./components/EncyclopediaView";
 import { DecoderView } from "./components/DecoderView";
 import { TokenView } from "./components/TokenView";
 import { DocsView } from "./components/DocsView";
+import { LEXICON_ENTRIES } from "./data/lexicon";
+import { ENCYCLOPEDIA_ARTICLES } from "./data/encyclopedia";
 import {
   DEFAULT_CONFIG,
   fetchConfig,
@@ -16,36 +20,76 @@ import {
   type AppConfig,
 } from "./lib/api";
 
-type RouteKey = "dictionary" | "encyclopedia" | "decoder" | "token" | "docs";
+type RouteKey =
+  | "dashboard"
+  | "dictionary"
+  | "encyclopedia"
+  | "decoder"
+  | "token"
+  | "docs";
 
-const ROUTE_PATHS: Record<RouteKey, string> = {
-  dictionary: "/",
-  encyclopedia: "/encyclopedia",
-  decoder: "/decoder",
-  token: "/token",
-  docs: "/docs",
-};
+interface ParsedRoute {
+  key: RouteKey;
+  subSlug: string | null;
+}
 
-const NAV_ITEMS: { key: RouteKey; label: string }[] = [
-  { key: "dictionary", label: "Dictionary" },
-  { key: "encyclopedia", label: "Encyclopedia" },
-  { key: "decoder", label: "Decoder" },
-  { key: "token", label: "Token" },
+function parseLocation(pathname: string): ParsedRoute {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  if (clean === "/dictionary") return { key: "dictionary", subSlug: null };
+  if (clean === "/encyclopedia") return { key: "encyclopedia", subSlug: null };
+  if (clean.startsWith("/encyclopedia/")) {
+    return {
+      key: "encyclopedia",
+      subSlug: decodeURIComponent(clean.slice("/encyclopedia/".length)),
+    };
+  }
+  if (clean === "/decoder") return { key: "decoder", subSlug: null };
+  if (clean === "/token") return { key: "token", subSlug: null };
+  if (clean === "/docs") return { key: "docs", subSlug: null };
+  if (clean.startsWith("/docs/")) {
+    return {
+      key: "docs",
+      subSlug: decodeURIComponent(clean.slice("/docs/".length)),
+    };
+  }
+  return { key: "dashboard", subSlug: null };
+}
+
+function buildPath(key: RouteKey, subSlug: string | null = null): string {
+  if (key === "dashboard") return "/";
+  if (key === "dictionary") return "/dictionary";
+  if (key === "encyclopedia") {
+    return subSlug ? `/encyclopedia/${encodeURIComponent(subSlug)}` : "/encyclopedia";
+  }
+  if (key === "decoder") return "/decoder";
+  if (key === "token") return "/token";
+  if (key === "docs") {
+    return subSlug ? `/docs/${encodeURIComponent(subSlug)}` : "/docs";
+  }
+  return "/";
+}
+
+const NAV_ITEMS: { key: RouteKey; label: string; badge?: string }[] = [
+  { key: "dashboard", label: "Dashboard" },
+  { key: "dictionary", label: "Dictionary", badge: String(LEXICON_ENTRIES.length) },
+  { key: "encyclopedia", label: "Encyclopedia", badge: String(ENCYCLOPEDIA_ARTICLES.length) },
+  { key: "decoder", label: "Slang Decoder" },
+  { key: "token", label: "Token & Utility" },
   { key: "docs", label: "Docs" },
 ];
 
-function pathToRoute(pathname: string): RouteKey {
-  const clean = pathname.replace(/\/+$/, "") || "/";
-  if (clean === "/encyclopedia") return "encyclopedia";
-  if (clean === "/decoder") return "decoder";
-  if (clean === "/token") return "token";
-  if (clean === "/docs") return "docs";
-  return "dictionary";
-}
-
 export default function App() {
-  const [route, setRoute] = useState<RouteKey>(() => pathToRoute(window.location.pathname));
-  const [menuOpen, setMenuOpen] = useState(false);
+  const initial = parseLocation(window.location.pathname);
+  const [route, setRoute] = useState<RouteKey>(initial.key);
+  const [selectedArticleSlug, setSelectedArticleSlug] = useState<string | null>(
+    initial.key === "encyclopedia" ? initial.subSlug : null,
+  );
+  const [selectedDocSlug, setSelectedDocSlug] = useState<string | null>(
+    initial.key === "docs" ? initial.subSlug : null,
+  );
+  const [selectedTermSlug, setSelectedTermSlug] = useState<string | null>(null);
+  const [openSubmitOnDict, setOpenSubmitOnDict] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
 
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [votes, setVotes] = useState<Record<string, number>>({});
@@ -58,30 +102,42 @@ export default function App() {
   const [indexerError, setIndexerError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const [selectedTermSlug, setSelectedTermSlug] = useState<string | null>(null);
-  const [selectedArticleSlug, setSelectedArticleSlug] = useState<string | null>(null);
-  const [openSubmitOnDict, setOpenSubmitOnDict] = useState(false);
-
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletName, setWalletName] = useState<string | null>(null);
 
-  const navigate = useCallback((next: RouteKey) => {
+  const navigate = useCallback((next: RouteKey, subSlug: string | null = null) => {
     setRoute(next);
-    setMenuOpen(false);
-    const targetPath = ROUTE_PATHS[next];
+    setRailOpen(false);
+    if (next === "encyclopedia") {
+      setSelectedArticleSlug(subSlug);
+    } else if (next === "docs") {
+      setSelectedDocSlug(subSlug);
+    }
+    const targetPath = buildPath(next, subSlug);
     if (window.location.pathname !== targetPath) {
-      window.history.pushState({ route: next }, "", targetPath);
+      window.history.pushState({ route: next, subSlug }, "", targetPath);
     }
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
   useEffect(() => {
     const onPop = () => {
-      setRoute(pathToRoute(window.location.pathname));
+      const parsed = parseLocation(window.location.pathname);
+      setRoute(parsed.key);
+      setSelectedArticleSlug(parsed.key === "encyclopedia" ? parsed.subSlug : null);
+      setSelectedDocSlug(parsed.key === "docs" ? parsed.subSlug : null);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && railOpen) setRailOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [railOpen]);
 
   const syncRemote = useCallback(async () => {
     abortRef.current?.abort();
@@ -95,7 +151,6 @@ export default function App() {
     try {
       const cfg = await fetchConfig(controller.signal);
       setConfig(cfg);
-
       setIndexerStage("Syncing community votes…");
       const termsState = await fetchTermsState(controller.signal);
       setVotes(termsState.votes);
@@ -147,42 +202,58 @@ export default function App() {
     }
   }, []);
 
-  const handleOpenTermFromAnywhere = useCallback(
-    (termSlug: string) => {
-      setSelectedTermSlug(termSlug);
+  const handleOpenDictionary = useCallback(
+    (termSlug?: string) => {
+      setSelectedTermSlug(termSlug ?? null);
       navigate("dictionary");
     },
     [navigate],
   );
 
-  const handleOpenArticleFromAnywhere = useCallback(
-    (articleSlug: string) => {
-      setSelectedArticleSlug(articleSlug);
-      navigate("encyclopedia");
+  const handleOpenEncyclopedia = useCallback(
+    (articleSlug?: string) => {
+      navigate("encyclopedia", articleSlug ?? null);
     },
     [navigate],
   );
 
-  const handleRequestSubmitTerm = useCallback(() => {
+  const handleOpenSubmit = useCallback(() => {
     setOpenSubmitOnDict(true);
     navigate("dictionary");
   }, [navigate]);
 
   return (
-    <div className="app-shell">
-      <a href="#main-content" className="skip-link">
-        Skip to content
-      </a>
+    <>
+      <div className="ambient-backdrop" aria-hidden="true" />
+      <BootSequence
+        termCount={LEXICON_ENTRIES.length}
+        guideCount={ENCYCLOPEDIA_ARTICLES.length}
+      />
 
-      <header className="masthead">
-        <div className="masthead-inner">
+      <div className="workbench-shell">
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
+
+        {/* Mobile overlay backdrop */}
+        <div
+          className={`rail-backdrop ${railOpen ? "is-open" : ""}`}
+          onClick={() => setRailOpen(false)}
+          aria-hidden="true"
+        />
+
+        {/* Left Editorial Rail / Sidebar */}
+        <aside
+          id="editorial-rail"
+          className={`editorial-rail ${railOpen ? "is-open" : ""}`}
+          aria-label="Solicon workspace sidebar"
+        >
           <a
             href="/"
-            className="brand-link"
+            className="rail-brand"
             onClick={(e) => {
               e.preventDefault();
-              setSelectedTermSlug(null);
-              navigate("dictionary");
+              navigate("dashboard");
             }}
           >
             <BrandMark size={28} />
@@ -192,48 +263,89 @@ export default function App() {
             </span>
           </a>
 
-          <nav
-            id="primary-nav"
-            className={`primary-nav ${menuOpen ? "is-open" : ""}`}
-            aria-label="Primary navigation"
-          >
+          <p className="rail-nav-label">Workspace</p>
+          <nav className="rail-nav" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.key}
                 type="button"
-                className={`nav-btn ${route === item.key ? "is-active" : ""}`}
+                className={`rail-nav-btn ${route === item.key ? "is-active" : ""}`}
                 aria-current={route === item.key ? "page" : undefined}
                 onClick={() => navigate(item.key)}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.badge && <span className="rail-badge">{item.badge}</span>}
               </button>
             ))}
           </nav>
 
-          <div className="masthead-actions">
-            <WalletButton
-              address={walletAddress}
-              walletName={walletName}
-              onConnect={(addr, name) => {
-                setWalletAddress(addr);
-                setWalletName(name);
+          <button
+            type="button"
+            className="btn-primary rail-cta"
+            onClick={handleOpenSubmit}
+          >
+            + Submit Entry
+          </button>
+
+          <div className="rail-footer">
+            <div className="rail-status">
+              <span
+                className={`status-dot ${storageMode === "d1" ? "is-live" : ""}`}
+                aria-hidden="true"
+              />
+              <span>
+                {storageMode === "d1"
+                  ? "D1 database live"
+                  : storageMode === "loading"
+                    ? "Syncing D1…"
+                    : "Seed catalog mode"}
+              </span>
+            </div>
+            <div className="rail-controls">
+              <WalletButton
+                address={walletAddress}
+                walletName={walletName}
+                onConnect={(addr, name) => {
+                  setWalletAddress(addr);
+                  setWalletName(name);
+                }}
+                onDisconnect={() => {
+                  setWalletAddress(null);
+                  setWalletName(null);
+                }}
+              />
+              <ThemeToggle />
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Workspace Column */}
+        <div className="workspace-pane">
+          <header className="mobile-topbar">
+            <a
+              href="/"
+              className="brand-title-wrap"
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("dashboard");
               }}
-              onDisconnect={() => {
-                setWalletAddress(null);
-                setWalletName(null);
-              }}
-            />
-            <ThemeToggle />
+            >
+              <BrandMark size={24} />
+              <span className="brand-name" style={{ fontSize: "1.2rem" }}>
+                {config.siteName}
+              </span>
+            </a>
             <button
               type="button"
               className="mobile-menu-btn"
-              aria-expanded={menuOpen}
-              aria-controls="primary-nav"
-              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={railOpen}
+              aria-controls="editorial-rail"
+              aria-label={railOpen ? "Close workspace menu" : "Open workspace menu"}
+              onClick={() => setRailOpen((v) => !v)}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                {menuOpen ? (
+                {railOpen ? (
                   <path
                     d="M6 6l12 12M18 6L6 18"
                     stroke="currentColor"
@@ -250,89 +362,102 @@ export default function App() {
                 )}
               </svg>
             </button>
-          </div>
+          </header>
+
+          <main id="main-content" className="main-content">
+            <LexiconIndexer
+              loading={indexerLoading}
+              stageLabel={indexerStage}
+              error={indexerError}
+              onCancel={() => {
+                abortRef.current?.abort();
+                setIndexerLoading(false);
+              }}
+              onRetry={() => void syncRemote()}
+            />
+
+            {route === "dashboard" && (
+              <DashboardView
+                config={config}
+                votes={votes}
+                votedSlugs={votedSlugs}
+                storageMode={storageMode}
+                onUpvote={handleUpvote}
+                onOpenDictionary={handleOpenDictionary}
+                onOpenEncyclopedia={handleOpenEncyclopedia}
+                onOpenDecoder={() => navigate("decoder")}
+                onOpenSubmit={handleOpenSubmit}
+              />
+            )}
+
+            {route === "dictionary" && (
+              <LexiconView
+                votes={votes}
+                votedSlugs={votedSlugs}
+                storageMode={storageMode}
+                pendingCount={pendingCount}
+                selectedSlug={selectedTermSlug}
+                onSelectSlug={setSelectedTermSlug}
+                onUpvote={handleUpvote}
+                onOpenArticle={(slug) => navigate("encyclopedia", slug)}
+                walletAddress={walletAddress}
+                initialSubmitOpen={openSubmitOnDict}
+                onSubmitModalClosed={() => setOpenSubmitOnDict(false)}
+              />
+            )}
+
+            {route === "encyclopedia" && (
+              <EncyclopediaView
+                activeArticleSlug={selectedArticleSlug}
+                onSelectArticle={(slug) => navigate("encyclopedia", slug)}
+                onOpenTerm={(slug) => handleOpenDictionary(slug)}
+              />
+            )}
+
+            {route === "decoder" && (
+              <DecoderView
+                onOpenTerm={(slug) => handleOpenDictionary(slug)}
+                onRequestSubmitTerm={handleOpenSubmit}
+              />
+            )}
+
+            {route === "token" && (
+              <TokenView
+                config={config}
+                walletAddress={walletAddress}
+                walletName={walletName}
+              />
+            )}
+
+            {route === "docs" && (
+              <DocsView
+                activeDocSlug={selectedDocSlug}
+                onSelectDoc={(slug) => navigate("docs", slug)}
+              />
+            )}
+          </main>
+
+          <footer className="site-footer">
+            <div className="footer-inner">
+              <span>
+                {config.siteName} ({config.tokenSymbol}) · Educational reference only — not financial
+                advice.
+              </span>
+              <div className="footer-links">
+                <button type="button" onClick={() => navigate("docs")}>
+                  Docs
+                </button>
+                <button type="button" onClick={() => navigate("docs", "privacy-caching")}>
+                  Privacy &amp; Caching
+                </button>
+                <button type="button" onClick={() => navigate("docs", "api")}>
+                  API
+                </button>
+              </div>
+            </div>
+          </footer>
         </div>
-      </header>
-
-      <main id="main-content" className="main-content">
-        <LexiconIndexer
-          loading={indexerLoading}
-          stageLabel={indexerStage}
-          error={indexerError}
-          onCancel={() => {
-            abortRef.current?.abort();
-            setIndexerLoading(false);
-          }}
-          onRetry={() => void syncRemote()}
-        />
-
-        {route === "dictionary" && (
-          <LexiconView
-            votes={votes}
-            votedSlugs={votedSlugs}
-            storageMode={storageMode}
-            pendingCount={pendingCount}
-            selectedSlug={selectedTermSlug}
-            onSelectSlug={setSelectedTermSlug}
-            onUpvote={handleUpvote}
-            onOpenArticle={handleOpenArticleFromAnywhere}
-            walletAddress={walletAddress}
-            initialSubmitOpen={openSubmitOnDict}
-            onSubmitModalClosed={() => setOpenSubmitOnDict(false)}
-          />
-        )}
-
-        {route === "encyclopedia" && (
-          <EncyclopediaView
-            activeArticleSlug={selectedArticleSlug}
-            onSelectArticle={setSelectedArticleSlug}
-            onOpenTerm={handleOpenTermFromAnywhere}
-          />
-        )}
-
-        {route === "decoder" && (
-          <DecoderView
-            onOpenTerm={handleOpenTermFromAnywhere}
-            onRequestSubmitTerm={handleRequestSubmitTerm}
-          />
-        )}
-
-        {route === "token" && (
-          <TokenView
-            config={config}
-            walletAddress={walletAddress}
-            walletName={walletName}
-          />
-        )}
-
-        {route === "docs" && <DocsView />}
-      </main>
-
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <span>
-            {config.siteName} ({config.tokenSymbol}) · Interactive Solana dictionary, slang decoder
-            &amp; encyclopedia. Educational reference only — not financial advice.
-          </span>
-          <div className="footer-links">
-            <button type="button" onClick={() => navigate("dictionary")}>
-              Dictionary
-            </button>
-            <button type="button" onClick={() => navigate("encyclopedia")}>
-              Encyclopedia
-            </button>
-            <button type="button" onClick={() => navigate("decoder")}>
-              Decoder
-            </button>
-            <button type="button" onClick={() => navigate("token")}>
-              Token
-            </button>
-            <button type="button" onClick={() => navigate("docs")}>
-              Docs
-            </button>
-          </div>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </>
   );
 }
