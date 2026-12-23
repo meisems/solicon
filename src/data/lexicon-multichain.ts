@@ -28,9 +28,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["halvening", "btc halving"],
     phonetic: "/ˈhæv.ɪŋ/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Bitcoin",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A scheduled Bitcoin protocol event every 210,000 blocks (~4 years) that cuts the block mining subsidy in half.",
     chainContext:
@@ -45,9 +45,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["unspent transaction output", "utxos"],
     phonetic: "/ˌjuː.tiː.ɛksˈoʊ/",
     partOfSpeech: "acronym",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Bitcoin",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Unspent Transaction Output — the discrete 'coins' or bills tracked by Bitcoin's ledger instead of a single account balance.",
     chainContext:
@@ -62,13 +62,12 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["memory pool"],
     phonetic: "/ˈmɛm.puːl/",
     partOfSpeech: "noun",
-    category: "DeFi",
-    chain: "Bitcoin",
-    signal: "solana-core",
+    category: "Protocol",
+    chain: "Multi-Chain",
+    signal: "core",
     definition:
       "The waiting room of valid, unconfirmed transactions held in a node's memory before miners or validators include them in a block.",
-    chainContext:
-      "Bitcoin and Ethereum nodes run distinct mempools; congested mempools drive fee auctions where users bid higher sat/vB or gwei to cut the line.",
+    chainContext: "Bitcoin and Ethereum nodes each keep one; when it fills up, users outbid each other in sat/vB or gwei. Solana has no public mempool — transactions are forwarded straight to upcoming leaders.",
     example: "The mempool cleared out overnight — fees dropped back to 4 sats/vB.",
     etymology: "Portmanteau of 'memory pool', standard across UTXO and EVM nodes.",
     related: ["utxo", "rbf", "gwei", "gas-war"],
@@ -79,7 +78,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["ordinal", "ordinal theory"],
     phonetic: "/ˈɔːr.dɪ.nəlz/",
     partOfSpeech: "noun",
-    category: "CT Culture",
+    category: "Protocol",
     chain: "Bitcoin",
     signal: "neutral",
     definition:
@@ -96,14 +95,14 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["inscription", "inscribe"],
     phonetic: "/ɪnˈskrɪp.ʃənz/",
     partOfSpeech: "noun",
-    category: "CT Culture",
+    category: "Protocol",
     chain: "Bitcoin",
     signal: "neutral",
     definition:
       "Arbitrary data (images, SVG, text, HTML) embedded directly inside Bitcoin Taproot witness data and bound to specific satoshis.",
     chainContext:
       "Unlike many off-chain NFT links, Bitcoin inscriptions store their payload permanently inside the chain's block data.",
-    example: "Recursive inscriptions keep gas size tiny by referencing existing on-chain files.",
+    example: "Recursive inscriptions stay small by reusing data that is already on-chain.",
     etymology: "Introduced alongside Ordinals protocol in 2023.",
     related: ["ordinals", "taproot", "brc-20", "erc-721"],
   },
@@ -113,7 +112,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["rune", "bitcoin runes"],
     phonetic: "/ruːnz/",
     partOfSpeech: "noun",
-    category: "Memecoins",
+    category: "Protocol",
     chain: "Bitcoin",
     signal: "neutral",
     definition:
@@ -130,7 +129,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["brc20"],
     phonetic: "/ˌbiː.ɑːr.siːˈtwɛn.ti/",
     partOfSpeech: "acronym",
-    category: "Memecoins",
+    category: "Protocol",
     chain: "Bitcoin",
     signal: "caution",
     definition:
@@ -147,9 +146,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["lightning network", "ln"],
     phonetic: "/ˈlaɪt.nɪŋ/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Bitcoin",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A Layer 2 payment channel network built on top of Bitcoin that enables near-instant, sub-cent BTC transfers settled off-chain.",
     chainContext:
@@ -164,9 +163,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["bip-341", "bc1p"],
     phonetic: "/ˈtæp.ruːt/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Bitcoin",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Bitcoin's major 2021 soft-fork upgrade adding Schnorr signatures, improved privacy for complex spends, and expanded witness scripting (addresses starting with `bc1p`).",
     chainContext:
@@ -195,7 +194,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "btc-maxi",
     term: "BTC maxi",
-    aliases: ["maximalist", "bitcoin maxi", "maxi"],
+    aliases: ["bitcoin maximalist", "bitcoin maxi", "maxi", "maxis"],
     phonetic: "/ˌbiː.tiːˈsiː ˈmæk.si/",
     partOfSpeech: "phrase",
     category: "CT Culture",
@@ -233,14 +232,14 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     phonetic: "/ˈhɒd.əl/",
     partOfSpeech: "verb",
     category: "Trading",
-    chain: "Bitcoin",
+    chain: "Multi-Chain",
     signal: "neutral",
     definition:
       "To stubbornly hold cryptocurrency through extreme drawdowns and volatility instead of panic-selling.",
     chainContext:
       "Originally Bitcoin slang, now universal across every blockchain as the battle cry of long-term conviction.",
     example: "Stopped trying to time tops and just HODLed through the entire bear.",
-    etymology: "Famous December 2013 Bitcointalk forum typo ('I AM HODLING') by user GameKyuubi.",
+    etymology: "A December 2013 Bitcointalk post by GameKyuubi titled 'I AM HODLING'. 'Hold On for Dear Life' is a backronym added later.",
     related: ["diamond-hands", "paper-hands", "dca", "btfd"],
   },
   {
@@ -250,8 +249,8 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     phonetic: "/koʊld ˈstɔːr.ɪdʒ/",
     partOfSpeech: "phrase",
     category: "Security & Risk",
-    chain: "Bitcoin",
-    signal: "solana-core",
+    chain: "Multi-Chain",
+    signal: "core",
     definition:
       "Keeping private keys completely offline inside a dedicated hardware device or air-gapped setup to prevent remote hacks and drainers.",
     chainContext:
@@ -266,9 +265,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["replace by fee", "replace-by-fee"],
     phonetic: "/ˌɑːr.biːˈɛf/",
     partOfSpeech: "acronym",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Bitcoin",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Replace-By-Fee — a mechanism allowing the sender of a stuck unconfirmed transaction to broadcast a replacement with a higher fee.",
     chainContext:
@@ -282,16 +281,15 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "gwei",
     term: "gwei",
-    aliases: ["shannon", "gas price"],
+    aliases: ["giga-wei"],
     phonetic: "/ɡweɪ/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "One billionth of an ETH (10⁻⁹ ETH), the standard denomination used to quote Ethereum and EVM gas prices.",
-    chainContext:
-      "Single-digit gwei indicates a quiet Ethereum mainnet; 50–200+ gwei signals heavy congestion or hot NFT/token mints.",
+    chainContext: "What counts as expensive has moved a lot. During 2021–2022 mints, 100+ gwei was routine; after rollups took over most activity and block gas limits rose, Ethereum mainnet often sits well below 1 gwei.",
     example: "Gas is finally down to 4 gwei — good time to consolidate approvals.",
     etymology: "Short for 'giga-wei', named after cryptographer Wei Dai.",
     related: ["gas-war", "eip-1559", "lamport", "mempool"],
@@ -319,9 +317,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["base fee", "eth burn"],
     phonetic: "/ˌiː.aɪ.piː fɪfˈtiːn fɪfti naɪn/",
     partOfSpeech: "acronym",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Ethereum's landmark 2021 fee-market upgrade that split gas into a dynamically adjusted burned base fee plus an optional validator priority tip.",
     chainContext:
@@ -341,8 +339,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     signal: "neutral",
     definition:
       "Ethereum community meme claiming that ETH can become net-deflationary ('sounder than sound money') when EIP-1559 fee burn exceeds staking issuance.",
-    chainContext:
-      "Contrasts playfully with Bitcoin's fixed-cap 'sound money' narrative; in practice, ETH turns deflationary during high L1 gas epochs.",
+    chainContext: "Plays on Bitcoin's fixed-cap 'sound money' pitch. The meme has aged awkwardly: once rollups moved to cheap blobs in 2024, burn fell and ETH supply went back to growing slowly for long stretches.",
     example: "When blob and DEX activity spikes, CT revives the ultrasound money memes.",
     etymology: "Popularized by Justin Drake and Bankless ahead of Ethereum's Merge.",
     related: ["eip-1559", "flippening", "btc-maxi"],
@@ -353,9 +350,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["l2", "layer 2", "rollups"],
     phonetic: "/ˈroʊl.ʌp/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A Layer 2 scaling chain that executes transactions cheaply off mainnet, batches them together, and posts compressed proofs/data back to Layer 1 for security.",
     chainContext:
@@ -370,9 +367,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["zero knowledge rollup", "zk proof", "zkp"],
     phonetic: "/ˌziː.keɪ ˈroʊl.ʌp/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A rollup that publishes cryptographic zero-knowledge validity proofs confirming every off-chain batch executed correctly — enabling fast L1 finality without a 7-day challenge wait.",
     chainContext:
@@ -384,12 +381,12 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "optimistic-rollup",
     term: "optimistic rollup",
-    aliases: ["fraud proof", "challenge period"],
+    aliases: ["fraud proof", "fault proof", "challenge period"],
     phonetic: "/ˌɒp.tɪˈmɪs.tɪk ˈroʊl.ʌp/",
     partOfSpeech: "phrase",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A rollup that assumes posted batches are valid by default ('optimistically') and opens a challenge window (typically ~7 days) for anyone to submit a fraud proof.",
     chainContext:
@@ -404,7 +401,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["l2 sequencer"],
     phonetic: "/ˈsiː.kwən.sər/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
     signal: "caution",
     definition:
@@ -421,9 +418,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["blobs", "eip-4844", "proto-danksharding"],
     phonetic: "/blɒb/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Binary Large Object — temporary, discounted data-availability packets introduced by Ethereum EIP-4844 so L2 rollups can post transaction batches far cheaper.",
     chainContext:
@@ -438,9 +435,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["erc20"],
     phonetic: "/ˌiː.ɑːr.siːˈtwɛn.ti/",
     partOfSpeech: "acronym",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "The foundational Ethereum token standard defining interchangeable (fungible) tokens across wallets, DEXs, and EVM L2s.",
     chainContext:
@@ -455,9 +452,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["erc721", "nft standard"],
     phonetic: "/ˌiː.ɑːr.siː ˈsɛv.ən ˈtwɛn.ti wʌn/",
     partOfSpeech: "acronym",
-    category: "CT Culture",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Ethereum's core Non-Fungible Token (NFT) standard giving every token ID unique ownership and metadata.",
     chainContext:
@@ -469,7 +466,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "flippening",
     term: "flippening",
-    aliases: ["the flippening", "flip"],
+    aliases: ["the flippening"],
     phonetic: "/ˈflɪp.ən.ɪŋ/",
     partOfSpeech: "noun",
     category: "CT Culture",
@@ -486,7 +483,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "restaking",
     term: "restaking",
-    aliases: ["restaked", "eigenlayer"],
+    aliases: ["restaked"],
     phonetic: "/riːˈsteɪ.kɪŋ/",
     partOfSpeech: "noun",
     category: "DeFi",
@@ -523,9 +520,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["actively validated service"],
     phonetic: "/ˌeɪ.viːˈɛs/",
     partOfSpeech: "acronym",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Actively Validated Service — an external network (oracle, bridge, DA layer, coprocessor) that rents economic security from restaked validators.",
     chainContext:
@@ -554,7 +551,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "infinite-approval",
     term: "infinite approval",
-    aliases: ["token approval", "revoke", "unlimited approval"],
+    aliases: ["unlimited approval", "token approval", "infinite approvals"],
     phonetic: "/ˈɪn.fɪ.nɪt əˈpruː.vəl/",
     partOfSpeech: "phrase",
     category: "Security & Risk",
@@ -574,9 +571,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["smart wallet", "erc-4337", "passkey wallet"],
     phonetic: "/əˈkaʊnt æbˈstræk.ʃən/",
     partOfSpeech: "phrase",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Ethereum & L2s",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Upgrading wallets into programmable smart accounts that support passkey sign-ins, sponsored gasless transactions, batched actions, and social recovery.",
     chainContext:
@@ -588,18 +585,16 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "farcaster",
     term: "Farcaster",
-    aliases: ["warpcast", "frames"],
+    aliases: ["warpcast", "farcaster frames"],
     phonetic: "/ˈfɑːr.kæs.tər/",
     partOfSpeech: "noun",
     category: "CT Culture",
     chain: "Ethereum & L2s",
     signal: "neutral",
-    definition:
-      "A sufficiently decentralized social protocol popular with Ethereum and Base builders, featuring interactive mini-app posts called Frames.",
-    chainContext:
-      "Analogous to Solana Blinks for embedding live on-chain actions directly inside social feeds.",
+    definition: "A decentralized social protocol popular with Ethereum and Base builders, where posts can embed interactive Mini Apps (originally called Frames).",
+    chainContext: "Comparable to Solana Blinks: on-chain actions live inside the feed. Its main client was called Warpcast until it was renamed Farcaster in 2025.",
     example: "Dropped a free mint right inside a Farcaster Frame on Base.",
-    etymology: "Open social network protocol built by former Coinbase engineers.",
+    etymology: "Founded by former Coinbase colleagues Dan Romero and Varun Srinivasan; infrastructure company Neynar took over the project in January 2026.",
     related: ["blinks", "rollup", "airdrop"],
   },
 
@@ -630,10 +625,8 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     category: "Solana Native",
     chain: "Solana",
     signal: "solana-core",
-    definition:
-      "An independent high-performance Solana validator client written from scratch in C/C++ by Jump Crypto to multiply throughput and eliminate single-client risk.",
-    chainContext:
-      "Improves both raw transactions-per-second headroom and network resilience by diversifying validator software.",
+    definition: "An independent Solana validator client written from scratch, mostly in C, by Jump Crypto to raise throughput and reduce reliance on a single codebase.",
+    chainContext: "'Frankendancer' was the hybrid stage: Firedancer networking on top of the existing Agave runtime. Client diversity matters because a bug in one codebase then cannot halt every validator at once.",
     example: "More validators spinning up Firedancer gives Solana true client diversity.",
     etymology: "Developed by Jump Crypto's Firedancer engineering team.",
     related: ["validator", "slot", "epoch"],
@@ -679,7 +672,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     phonetic: "/frɛʃ ˈwɒl.ɪt/",
     partOfSpeech: "phrase",
     category: "Memecoins",
-    chain: "Solana",
+    chain: "Multi-Chain",
     signal: "caution",
     definition:
       "A brand-new blockchain address with zero prior history, typically funded directly from a centralized exchange withdrawal right before buying a token.",
@@ -696,7 +689,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     phonetic: "/saɪd ˈwɒl.ɪt/",
     partOfSpeech: "phrase",
     category: "Memecoins",
-    chain: "Solana",
+    chain: "Multi-Chain",
     signal: "caution",
     definition:
       "Secondary unannounced wallets controlled by a developer, KOL, or whale to quietly accumulate or sell tokens without triggering trackers on their main public address.",
@@ -713,7 +706,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     phonetic: "/ˈkɒp.i.treɪd/",
     partOfSpeech: "verb",
     category: "Trading",
-    chain: "Solana",
+    chain: "Multi-Chain",
     signal: "caution",
     definition:
       "Configuring an automated bot to mirror every buy and sell executed by a profitable tracked wallet in real time.",
@@ -730,8 +723,8 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     phonetic: "/ˈbɜːr.nər ˈwɒl.ɪt/",
     partOfSpeech: "phrase",
     category: "Security & Risk",
-    chain: "Solana",
-    signal: "solana-core",
+    chain: "Multi-Chain",
+    signal: "core",
     definition:
       "A disposable wallet funded only with small spending capital for testing new apps, claiming airdrops, or minting risky tokens — isolating your main vault.",
     chainContext:
@@ -747,8 +740,8 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     phonetic: "/ˈæɡ.rɪ.ɡeɪ.tər/",
     partOfSpeech: "noun",
     category: "DeFi",
-    chain: "Solana",
-    signal: "solana-core",
+    chain: "Multi-Chain",
+    signal: "core",
     definition:
       "A routing engine that splits and routes swaps across multiple decentralized exchange liquidity pools simultaneously to fetch the best net execution price.",
     chainContext:
@@ -773,7 +766,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     chainContext:
       "Evolved into the name of Binance's emergency user-protection insurance fund.",
     example: "Multisig verified, contract audited — funds are SAFU, ser.",
-    etymology: "Born from a 2018 Binance CEO Changpeng Zhao ('CZ') tweet typo during maintenance.",
+    etymology: "From a 2018 YouTube video by Bizonacci, 'Funds Are Safu', parodying Binance CEO Changpeng Zhao's 'Funds are safe' tweets. Binance then adopted it for its Secure Asset Fund for Users (SAFU).",
     related: ["fud", "multisig", "cold-storage"],
   },
   {
@@ -799,9 +792,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["bep20", "bsc token"],
     phonetic: "/ˌbiː.iː.piːˈtwɛn.ti/",
     partOfSpeech: "acronym",
-    category: "DeFi",
+    category: "Protocol",
     chain: "BNB Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "The fungible token standard on BNB Smart Chain (BSC), directly extending Ethereum's ERC-20 interface for low-fee EVM execution.",
     chainContext:
@@ -871,11 +864,10 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "noun",
     category: "Trading",
     chain: "Hyperliquid & Perps",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Perpetual futures contracts — leveraged derivatives with no expiration date that track an underlying asset's spot price via periodic funding rates.",
-    chainContext:
-      "On-chain appchains like Hyperliquid and DEXs like Drift/GMX now rival centralized exchanges for fast, self-custodial perp execution.",
+    chainContext: "On-chain venues such as Hyperliquid and dYdX now compete directly with centralized exchanges. Leverage is the point and the danger: a small adverse move can liquidate the whole margin.",
     example: "Switched from spot bags to 3x hedged perps during the chop.",
     etymology: "Short for 'perpetual swap', pioneered in crypto by BitMEX in 2016.",
     related: ["funding-rate", "open-interest", "liquidation-cascade", "clob"],
@@ -888,7 +880,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "phrase",
     category: "Trading",
     chain: "Hyperliquid & Perps",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A periodic peer-to-peer fee paid between long and short perpetual-futures traders to keep the perp price anchored closely to spot.",
     chainContext:
@@ -905,7 +897,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "phrase",
     category: "Trading",
     chain: "Hyperliquid & Perps",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Total dollar or token value of currently active, unsettled perpetual or futures contracts.",
     chainContext:
@@ -922,7 +914,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "DeFi",
     chain: "Hyperliquid & Perps",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Central Limit Order Book — a matching engine displaying exact bids and asks at specific prices, unlike Automated Market Maker (AMM) curves.",
     chainContext:
@@ -934,7 +926,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "liquidation-cascade",
     term: "liquidation cascade",
-    aliases: ["liq cascade", "liquidated", "cascade"],
+    aliases: ["liq cascade", "liquidation cascades"],
     phonetic: "/ˌlɪk.wɪˈdeɪ.ʃən kæsˈkeɪd/",
     partOfSpeech: "phrase",
     category: "Trading",
@@ -985,12 +977,12 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "delta-neutral",
     term: "delta-neutral",
-    aliases: ["delta neutral", "hedged"],
+    aliases: ["delta neutral"],
     phonetic: "/ˈdɛl.tə ˈnjuː.trəl/",
     partOfSpeech: "adjective",
     category: "DeFi",
     chain: "Hyperliquid & Perps",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A portfolio setup balanced so gains and losses from directional price moves offset each other — isolating yield, funding payments, or points.",
     chainContext:
@@ -1019,12 +1011,12 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "basis-trade",
     term: "basis trade",
-    aliases: ["cash and carry", "basis"],
+    aliases: ["cash and carry"],
     phonetic: "/ˈbeɪ.sɪs treɪd/",
     partOfSpeech: "phrase",
     category: "DeFi",
     chain: "Hyperliquid & Perps",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Simultaneously buying spot and shorting the matching perpetual/futures contract to capture the price premium or ongoing funding yield.",
     chainContext:
@@ -1041,9 +1033,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["move language", "sui move"],
     phonetic: "/muːv/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Sui & Move",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A Rust-inspired smart contract language designed specifically for safe digital-asset ownership, preventing double-spending and common reentrancy bugs by construction.",
     chainContext:
@@ -1058,9 +1050,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["owned objects", "shared objects"],
     phonetic: "/ˈɒb.dʒɪkt ˈmɒd.əl/",
     partOfSpeech: "phrase",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Sui & Move",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Sui's ledger architecture treating every coin, NFT, and asset as a standalone typed object rather than an entry inside a giant shared contract mapping.",
     chainContext:
@@ -1075,9 +1067,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["programmable transaction block", "ptbs"],
     phonetic: "/ˌpiː.tiːˈbiː/",
     partOfSpeech: "acronym",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Sui & Move",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Programmable Transaction Block — a Sui primitive letting developers chain up to 1,024 heterogeneous on-chain commands (swaps, mints, splits) into one atomic transaction.",
     chainContext:
@@ -1092,9 +1084,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["parallelization"],
     phonetic: "/ˈpær.ə.lɛl ˌɛk.sɪˈkjuː.ʃən/",
     partOfSpeech: "phrase",
-    category: "DeFi",
-    chain: "Sui & Move",
-    signal: "solana-core",
+    category: "Protocol",
+    chain: "Multi-Chain",
+    signal: "core",
     definition:
       "Processing non-conflicting blockchain transactions simultaneously across multiple CPU cores instead of one-by-one sequentially.",
     chainContext:
@@ -1111,9 +1103,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["inter-blockchain communication"],
     phonetic: "/ˌaɪ.biːˈsiː/",
     partOfSpeech: "acronym",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Cosmos & Modular",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Inter-Blockchain Communication — a trust-minimized messaging protocol allowing sovereign blockchains to pass tokens and arbitrary data directly using light clients.",
     chainContext:
@@ -1128,9 +1120,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["application-specific blockchain", "app-chain"],
     phonetic: "/ˈæp.tʃeɪn/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Cosmos & Modular",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A dedicated blockchain custom-tuned to run a single application (like a DEX, game, or perpetuals venue) with its own blockspace, fees, and governance.",
     chainContext:
@@ -1142,12 +1134,12 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "data-availability",
     term: "data availability",
-    aliases: ["da layer", "da"],
+    aliases: ["da layer", "data availability layer"],
     phonetic: "/ˈdeɪ.tə əˌveɪ.ləˈbɪl.ɪ.ti/",
     partOfSpeech: "phrase",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Cosmos & Modular",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "The guarantee that every node can actually download and verify the raw transaction data published behind a block or rollup batch.",
     chainContext:
@@ -1159,12 +1151,12 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "modular-chain",
     term: "modular chain",
-    aliases: ["modular blockchain", "monolithic"],
+    aliases: ["modular blockchain", "modular chains"],
     phonetic: "/ˈmɒd.jʊ.lər tʃeɪn/",
     partOfSpeech: "phrase",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Cosmos & Modular",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Architecture splitting blockchain duties — execution, settlement, consensus, and data availability — across specialized layers instead of one unified chain.",
     chainContext:
@@ -1184,8 +1176,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     signal: "caution",
     definition:
       "A Proof-of-Stake penalty that burns or confiscates a portion of a validator's (and delegators') staked tokens for downtime or malicious double-signing.",
-    chainContext:
-      "Always inspect a validator's slashing history and uptime before delegating on Cosmos, Ethereum, or restaked AVSs.",
+    chainContext: "Rules differ by chain. Cosmos chains slash for double-signing and, lightly, for extended downtime; Ethereum slashes only provable misbehaviour, while offline validators just leak small penalties.",
     example: "Misconfigured backup keys caused a double-sign event and triggered slashing.",
     etymology: "Standard Proof-of-Stake game-theoretic penalty mechanism.",
     related: ["validator", "restaking", "epoch"],
@@ -1198,9 +1189,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["jettons", "ton token"],
     phonetic: "/ˈdʒɛt.ən/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "TON & Telegram",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "The native fungible token standard on The Open Network (TON), using sharded per-user token wallets similar in spirit to Solana's ATAs.",
     chainContext:
@@ -1384,7 +1375,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
   {
     slug: "lfg",
     term: "LFG",
-    aliases: ["let's go"],
+    aliases: ["lfggg"],
     phonetic: "/ˌɛl.ɛfˈdʒiː/",
     partOfSpeech: "acronym",
     category: "CT Culture",
@@ -1474,7 +1465,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "Trading",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Dollar-Cost Averaging — investing fixed amounts on a steady schedule (or scaling in/out gradually) instead of betting everything on one single price.",
     chainContext:
@@ -1542,7 +1533,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Decentralized Exchange — a non-custodial on-chain marketplace where users swap directly from their own wallets via AMM pools or order-book smart contracts.",
     chainContext:
@@ -1593,7 +1584,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Token Generation Event — the official launch moment when a project mints its token, distributes airdrops/claims, and opens public market trading.",
     chainContext:
@@ -1627,7 +1618,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "noun",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "The scheduled gradual release of locked team, advisor, or investor token allocations over months or years.",
     chainContext:
@@ -1644,7 +1635,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "noun",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "The economic design governing a token's supply, distribution, emissions, burn mechanics, unlocks, and utility incentives.",
     chainContext:
@@ -1676,9 +1667,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["price oracle", "oracles"],
     phonetic: "/ˈɒr.ə.kəl/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "An infrastructure feed bringing external real-world data (such as token spot prices, sports scores, or weather) onto a blockchain so smart contracts can execute accurately.",
     chainContext:
@@ -1712,7 +1703,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "phrase",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A token representing another asset 1:1 inside a chain's native standard (e.g., wETH as ERC-20, wSOL as SPL, wBTC bringing Bitcoin into DeFi).",
     chainContext:
@@ -1746,7 +1737,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "noun",
     category: "Security & Risk",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A smart-contract wallet requiring M-of-N distinct signers (e.g., 3 of 5) to approve any transaction, eliminating single-key failure or rogue-admin risk.",
     chainContext:
@@ -1763,7 +1754,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "phrase",
     category: "Security & Risk",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Classic crypto security mantra: if an exchange or custodian holds your private keys, you hold an IOU rather than sovereign self-custody.",
     chainContext:
@@ -1812,13 +1803,12 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["finalized", "probabilistic finality"],
     phonetic: "/faɪˈnæl.ɪ.ti/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "The point at which a confirmed blockchain transaction becomes practically or mathematically irreversible without catastrophic network penalties.",
-    chainContext:
-      "Bitcoin relies on probabilistic confirmations (~6 blocks); Solana reaches optimistic confirmations sub-second and full finalized status shortly after.",
+    chainContext: "Bitcoin is probabilistic (six blocks is the usual rule of thumb). Ethereum finalizes in roughly 13 minutes. Solana finalizes about one slot behind the tip since its Alpenglow upgrade in October 2026; it previously took 32 slots.",
     example: "Exchanges wait for full finality before crediting large deposits.",
     etymology: "Consensus-protocol settlement guarantee.",
     related: ["reorg", "slot", "zk-rollup", "object-model"],
@@ -1829,7 +1819,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["chain reorganization"],
     phonetic: "/ˈriː.ɔːrɡ/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Multi-Chain",
     signal: "caution",
     definition:
@@ -1846,9 +1836,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["hardfork", "soft fork"],
     phonetic: "/hɑːrd fɔːrk/",
     partOfSpeech: "phrase",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A backward-incompatible protocol upgrade requiring all nodes to update software (or risk splitting into two distinct chains); a 'soft fork' stays backward-compatible.",
     chainContext:
@@ -1863,9 +1853,9 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["devnet", "incentivized testnet"],
     phonetic: "/ˈtɛst.nɛt/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "A sandbox blockchain mirroring mainnet with zero-real-money tokens so developers and users can safely test apps before live deployment.",
     chainContext:
@@ -1880,7 +1870,7 @@ export const MULTICHAIN_ENTRIES: LexiconEntry[] = [
     aliases: ["testnet faucet"],
     phonetic: "/ˈfɔː.sɪt/",
     partOfSpeech: "noun",
-    category: "DeFi",
+    category: "Protocol",
     chain: "Multi-Chain",
     signal: "neutral",
     definition:

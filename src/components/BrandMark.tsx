@@ -1,36 +1,9 @@
+/** An S made of two page leaves, with the page being turned in green where they cross. */
 export function BrandMark({ size = 28 }: { size?: number }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect width="32" height="32" rx="7" fill="currentColor" opacity="0.96" />
-      <path
-        d="M8.5 9.5C8.5 8.67 9.17 8 10 8H19.5L23.5 12V22.5C23.5 23.33 22.83 24 22 24H10C9.17 24 8.5 23.33 8.5 22.5V9.5Z"
-        stroke="var(--bg)"
-        strokeWidth="1.6"
-      />
-      <path
-        d="M12 18.5L20 13.5"
-        stroke="var(--solana)"
-        strokeWidth="2.3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12 13.8H15.2"
-        stroke="var(--bg)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M16.8 19.2H20"
-        stroke="var(--bg)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+    <svg width={(size * 18) / 22} height={size} viewBox="7 5 18 22" aria-hidden="true">
+      <path d="M25 5H13.5A6.5 6.5 0 0 0 7 11.5A6.5 6.5 0 0 0 11 17.5L15 11H21ZM7 27H18.5A6.5 6.5 0 0 0 25 20.5A6.5 6.5 0 0 0 21 14.5L17 21H11Z" fill="currentColor" />
+      <path d="M15 11L21 14.5L17 21L11 17.5Z" fill="var(--solana)" />
     </svg>
   );
 }

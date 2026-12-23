@@ -1,183 +1,72 @@
-/* Solicon ($LEX) Service Worker — R09-compliant offline support.
- * - Precaches static app shell, fonts (.woff2), and both WebP backgrounds.
- * - Strictly EXCLUDES /api/* from all caches (network-only; returns 503 offline JSON).
- * - Cleans up older solicon-offline-* caches on activate.
- */
-
-const CACHE_PREFIX = "solicon-offline-";
-const PRECACHE_MANIFEST_URL = "/precache-manifest.json";
-const ACTIVE_META_CACHE = "solicon-meta-v1";
-
-async function loadManifest() {
-  const res = await fetch(PRECACHE_MANIFEST_URL, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Failed to fetch precache manifest: ${res.status}`);
-  return res.json();
-}
-
-async function getActiveCacheName() {
-  try {
-    const meta = await caches.open(ACTIVE_META_CACHE);
-    const saved = await meta.match("/__active-cache-name");
-    if (saved) {
-      const name = (await saved.text()).trim();
-      if (name && name.startsWith(CACHE_PREFIX)) return name;
-    }
-  } catch {
-    /* ignore */
-  }
-  const keys = await caches.keys();
-  const matching = keys.filter((k) => k.startsWith(CACHE_PREFIX)).sort();
-  return matching[matching.length - 1] || null;
-}
+/* Solicon service worker.
+ * The build replaces the two placeholders below, so this file changes whenever
+ * any shipped file changes. That is what makes browsers install the new edition.
+ * /api/* is never cached. */
+const VERSION = "__VERSION__";
+const PRECACHE = "__PRECACHE__";
+const CACHE = `solicon-offline-${VERSION}`;
 
 self.addEventListener("install", (event) => {
+  // If any file fails, the install fails and the browser retries later:
+  // a half-filled cache is worse than none. The page decides when to switch.
   event.waitUntil(
-    (async () => {
-      try {
-        const manifest = await loadManifest();
-        const version = String(manifest.version || "v1");
-        const cacheName = `${CACHE_PREFIX}${version}`;
-        const assets = Array.isArray(manifest.assets) ? manifest.assets : ["/"];
-        const cache = await caches.open(cacheName);
-        await cache.addAll(assets);
-
-        const meta = await caches.open(ACTIVE_META_CACHE);
-        await meta.put("/__active-cache-name", new Response(cacheName));
-      } catch {
-        // Keep install resilient even if offline mid-install
-      }
-      await self.skipWaiting();
-    })(),
+    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: "reload" })))),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const activeName = await getActiveCacheName();
-      const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((k) => k.startsWith(CACHE_PREFIX) && k !== activeName)
-          .map((k) => caches.delete(k)),
-      );
+      for (const key of await caches.keys()) {
+        // "solicon-meta-v1" was used by the first version of this worker.
+        if ((key.startsWith("solicon-offline-") && key !== CACHE) || key === "solicon-meta-v1") {
+          await caches.delete(key);
+        }
+      }
       await self.clients.claim();
     })(),
   );
 });
 
 self.addEventListener("message", (event) => {
-  const data = event.data;
-  if (!data || typeof data !== "object") return;
-
-  if (data.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  } else if (data.type === "CLEAR_OFFLINE_CACHE") {
-    event.waitUntil(
-      (async () => {
-        const keys = await caches.keys();
-        await Promise.all(
-          keys
-            .filter((k) => k.startsWith(CACHE_PREFIX) || k === ACTIVE_META_CACHE)
-            .map((k) => caches.delete(k)),
-        );
-      })(),
-    );
-  }
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
 
+async function page(request) {
+  const shell = async () => (await caches.open(CACHE)).match("/");
+  try {
+    // On a connection that hangs, use the saved shell after five seconds.
+    const network = fetch(request);
+    network.catch(() => {});
+    const winner = await Promise.race([network, new Promise((resolve) => setTimeout(resolve, 5000))]);
+    return winner || (await shell()) || (await network);
+  } catch (error) {
+    const saved = await shell();
+    if (saved) return saved;
+    throw error;
+  }
+}
+
+async function hashedAsset(request) {
+  return (await (await caches.open(CACHE)).match(request)) || fetch(request);
+}
+
+async function otherFile(request) {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const saved = await (await caches.open(CACHE)).match(request);
+    if (saved) return saved;
+    throw error;
+  }
+}
+
 self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-
+  const { request } = event;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  // Never cache /api/* responses (R09).
-  if (url.pathname.startsWith("/api/")) {
-    event.respondWith(
-      fetch(request).catch(
-        () =>
-          new Response(
-            JSON.stringify({
-              error: "Offline — live votes and submissions require a connection.",
-              offline: true,
-            }),
-            {
-              status: 503,
-              headers: {
-                "Content-Type": "application/json; charset=utf-8",
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-              },
-            },
-          ),
-      ),
-    );
-    return;
-  }
-
-  // Always bypass cache for service worker scripts and manifest discovery files.
-  if (
-    url.pathname === "/sw.js" ||
-    url.pathname === PRECACHE_MANIFEST_URL ||
-    url.pathname === "/manifest.webmanifest"
-  ) {
-    event.respondWith(fetch(request, { cache: "no-store" }));
-    return;
-  }
-
-  // SPA navigation requests: network-first, falling back to cached /index.html offline.
-  if (request.mode === "navigate") {
-    event.respondWith(
-      (async () => {
-        try {
-          const networkResp = await fetch(request);
-          if (networkResp && networkResp.ok) return networkResp;
-        } catch {
-          // Offline — fall through to cached app shell.
-        }
-        const activeName = await getActiveCacheName();
-        if (activeName) {
-          const cache = await caches.open(activeName);
-          const cached =
-            (await cache.match("/index.html")) || (await cache.match("/"));
-          if (cached) return cached;
-        }
-        return new Response("Offline — Solicon shell not cached yet.", {
-          status: 503,
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
-      })(),
-    );
-    return;
-  }
-
-  // Same-origin static assets: cache-first with network fallback.
-  event.respondWith(
-    (async () => {
-      const activeName = await getActiveCacheName();
-      if (activeName) {
-        const cache = await caches.open(activeName);
-        const cached = await cache.match(request);
-        if (cached) return cached;
-      }
-
-      const networkResp = await fetch(request);
-      if (
-        networkResp &&
-        networkResp.ok &&
-        networkResp.type === "basic" &&
-        activeName
-      ) {
-        try {
-          const cache = await caches.open(activeName);
-          await cache.put(request, networkResp.clone());
-        } catch {
-          /* ignore quota errors */
-        }
-      }
-      return networkResp;
-    })(),
-  );
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
+  if (request.mode === "navigate") event.respondWith(page(request));
+  else if (url.pathname.startsWith("/assets/")) event.respondWith(hashedAsset(request));
+  else event.respondWith(otherFile(request));
 });

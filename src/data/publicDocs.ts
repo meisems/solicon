@@ -1,6 +1,6 @@
 // Explicit public documentation allowlist (R06).
-// Private operator procedures, secrets, and infrastructure identifiers live
-// strictly outside src/ (in docs/DEPLOY.md) and are never bundled here.
+// Operator procedures, secrets and infrastructure identifiers live in
+// docs/DEPLOY.md and are never bundled here.
 
 export interface PublicDocSection {
   id: string;
@@ -16,126 +16,125 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
   {
     id: "overview",
     group: "Start Here",
-    title: "What Solicon Is",
-    summary:
-      "Solicon ($LEX) is a public workbench combining an interactive multi-chain crypto slang dictionary, a live CT tweet decoder, and a structured encyclopedia.",
+    title: "What Solicon is",
+    summary: "A dictionary of crypto slang, a decoder that reads posts for you, and an encyclopedia of short guides.",
     paragraphs: [
-      "The core curated dictionary, encyclopedia guides, and slang decoder are embedded directly in the web app for fast offline-friendly reading with zero login required.",
-      "Community upvotes and new entry suggestions are backed by Cloudflare D1 when configured by the site operator. If the database is unavailable or unconfigured in a local preview, the app stays readable in seed-only mode and reports that status honestly.",
-      "Editorial background textures (`bg-light.webp` and `bg-dark.webp`) were generated with AI tooling (built-in image-generator) and optimized to WebP. Interface layout, typography system, SVG brand marks, and code are authored for Solicon.",
+      "Everything you read here ships with the site itself. There is no account, and nothing is behind a wallet.",
+      "Votes and suggestions are the only parts that need a server. When it cannot be reached, those buttons switch off and the rest keeps working.",
+      "The two paper-textured backgrounds were made with an AI image generator.",
+    ],
+  },
+  {
+    id: "troubleshooting",
+    group: "Start Here",
+    title: "Help and known limits",
+    summary: "What to try when something does not work.",
+    paragraphs: ["Definitions are written by people and slang moves quickly. If one is wrong or out of date, use Suggest an entry."],
+    bullets: [
+      "No wallet found: the wallet list only shows wallets that announce themselves to this browser. On a phone, open the site inside your wallet app's own browser.",
+      "Votes show a dash: the vote service cannot be reached. Reading is not affected.",
+      "Offline reading does not work: open the site once while online and wait for “Saved for offline reading” in the menu. Private windows often block this.",
+      "The decoder missed a word: it only knows terms and spellings in the dictionary.",
     ],
   },
   {
     id: "dictionary",
     group: "Guides",
-    title: "Using the Dictionary",
-    summary:
-      "Filter by category, jump across the A–Z index rail, inspect entries in the Dashboard split pane, or press / to search instantly.",
+    title: "Using the dictionary",
+    summary: "Search, filter, and link to any entry.",
     paragraphs: [
-      "Each entry includes phonetic pronunciation, part of speech, signal classification (Solana Core, Neutral, or Caution), plain-English definition, Solana-specific context, usage example, etymology, and clickable related terms.",
-      "Clicking any headword opens its full reference view, which also links directly to any Encyclopedia guides that reference the term.",
+      "Search looks at headwords, other spellings and definitions, with the closest match first. If nothing matches, it suggests words with a similar spelling.",
+      "Each entry has its own address, so you can bookmark it or send it to someone. Searches and filters are kept in the address too.",
+      "A dagger (†) marks words for scams, losses or risky behaviour. It describes the word, not any particular project.",
     ],
     bullets: [
-      "Press / to focus the search input immediately.",
-      "Press Escape to close any open modal or slide-over menu.",
-      "Use the Dashboard ledger tabs (Top Voted, Solana Core, Caution, Memecoins) for fast side-by-side inspection.",
-      "Use the full Dictionary page (/dictionary) for the complete A–Z index rail.",
+      "Press `/` to jump to search.",
+      "Press Enter in the search box to open the top result.",
+      "Press Escape to close a menu or window.",
     ],
   },
   {
     id: "encyclopedia",
     group: "Guides",
-    title: "Using the Encyclopedia",
-    summary:
-      "Dedicated URL subpages for long-form Solana explainers cross-linked directly to Dictionary headwords.",
+    title: "Using the encyclopedia",
+    summary: "Longer explanations of how things work, with sources.",
     paragraphs: [
-      "Encyclopedia guides live at clean shareable URLs under `/encyclopedia/<slug>` and cover Solana architecture (Proof of History, slots, epochs, SPL tokens, ATAs, rent, validators, LSTs), execution and MEV, memecoin launch mechanics, security hygiene, DeFi pools, and Crypto Twitter linguistics.",
-      "Every guide includes section navigation, highlighted key takeaways, and clickable Referenced Lexicon Terms chips that open the corresponding Dictionary entry.",
+      "Each guide lists the sources it relies on and the date it was last checked. Networks change their rules and fees, so check the source before you rely on a number.",
+      "Reading times assume about 200 words a minute.",
     ],
   },
   {
     id: "decoder",
     group: "Guides",
-    title: "Slang Decoder",
-    summary:
-      "Paste any Solana tweet, chat snippet, or thread to highlight and translate recognized slang in real time.",
+    title: "Using the decoder",
+    summary: "Paste a post and read it with every slang term explained.",
     paragraphs: [
-      "The decoder runs 100% client-side inside your browser — pasted text is never sent to any backend server, stored, or logged.",
-      "Matching uses a case-insensitive longest-match-first rule over all Dictionary terms and aliases with alphanumeric word boundaries, so multi-word phrases like 'exit liquidity' or 'cooked RPC' win over shorter contained words.",
-    ],
-    bullets: [
-      "Try quick decoding right inside the Dashboard mini-decoder, or open /decoder for the full split transcript.",
-      "Click, tap, or keyboard-focus any highlighted phrase to inspect its inline gloss card.",
-      "Spot a missing slang word? Use Submit Missing Slang to send it to the moderation queue.",
+      "The decoder runs entirely in your browser. The text you paste is not sent, stored or logged.",
+      "It matches whole words and prefers the longest phrase, so “exit liquidity” is read as one term.",
+      "Some slang is also ordinary English, such as “bag” or “fade”. Those words get a dotted line and are marked “possible”, because only the context can tell you which meaning applies.",
+      "It also points out addresses, links and tickers. It does not look any of them up, so it cannot tell you whether one is safe.",
     ],
   },
   {
     id: "submissions",
     group: "Platform",
-    title: "Community Submissions & Voting",
-    summary:
-      "How term/topic suggestions and upvotes are validated, moderated, and rate-limited.",
+    title: "Votes and suggestions",
+    summary: "What happens when you vote or suggest an entry.",
     paragraphs: [
-      "Anyone can suggest a new Dictionary slang term or an Encyclopedia topic idea. Submissions enter a pending moderation queue (`status = pending`) and are never injected blindly into public pages without editorial review.",
-      "To prevent spam and preserve free-tier limits, upvotes are deduplicated per hashed IP + term slug and write routes apply fixed-window rate limits (30 votes/hour and 5 submissions/hour per hashed network address).",
+      "A vote means “I found this useful”. Each network address can vote once per entry and up to 30 times an hour. People who share a connection may share that limit.",
+      "Suggestions go into a private queue and are never published automatically. The limit is 5 an hour. Please do not include personal information.",
     ],
   },
   {
     id: "wallet-token",
     group: "Platform",
-    title: "Wallet & $LEX Token Status",
-    summary:
-      "Standard Solana wallet detection and truthful token launch boundaries.",
+    title: "Wallets and $LEX",
+    summary: "What connecting a wallet does, and where the token stands.",
     paragraphs: [
-      "Solicon detects Solana Wallet Standard browser extensions (such as Phantom, Solflare, and Backpack) directly in your browser. Connecting a wallet only shares your public address for display — Solicon never requests transaction signing or private keys in v1.",
-      "The $LEX token status shown on `/token` reads live from `/api/config`. When no mint address is configured, the page truthfully displays a Pre-Launch (TBD) state with zero fabricated prices, charts, or market caps. Proposed utilities are explicitly labeled as planned roadmap items.",
+      "Connecting a wallet shows your public address on this device. Solicon never asks for a signature, a transaction or a recovery phrase. The address is sent to us only if you tick the box to attach it to a suggestion.",
+      "The $LEX page shows a mint address only when one has been officially set. Until then it says the token has not launched. The ideas listed there are not commitments.",
     ],
   },
   {
     id: "privacy-caching",
     group: "Platform",
-    title: "Privacy, Storage & Caching Policy",
-    summary:
-      "What Solicon stores, how long it stays, and how responses are cached.",
-    paragraphs: [
-      "Solicon uses zero third-party analytics trackers, zero external font CDNs, and zero ad cookies. Theme preference (`solicon-theme`) is saved strictly in browser `localStorage`, and the one-time boot flag (`solicon-booted`) uses `sessionStorage`.",
-      "When rate limiting runs on the backend, client IP addresses are combined with a server-side secret salt and hashed with SHA-256 before writing temporary rate-limit counters; raw IP addresses are never stored in D1. Expired rate-limit buckets are purged daily by a scheduled cleanup task.",
-      "Offline viewing is powered by a versioned Service Worker (`/sw.js`) built from `/precache-manifest.json`. It precaches the app shell, latin WOFF2 fonts, and both WebP editorial backgrounds so all Dictionary terms, Encyclopedia guides, and the client-side Slang Decoder work offline. All `/api/*` endpoints are strictly excluded from Service Worker caching and return `503` offline JSON instead of stale data. Older caches are deleted automatically on deploy activation.",
-    ],
+    title: "Privacy and storage",
+    summary: "What is stored, where, and for how long.",
+    paragraphs: ["Solicon has no analytics, advertising cookies or third-party fonts."],
     bullets: [
-      "Hashed JS/CSS/font assets under /assets/*: Cache-Control: public, max-age=31536000, immutable.",
-      "HTML routes (/ , /dictionary, /encyclopedia/*, /docs/*), /theme-init.js, /sw.js, /manifest.webmanifest, and /precache-manifest.json: Cache-Control: no-cache.",
-      "Static background WebP images & favicon: Cache-Control: public, max-age=86400.",
-      "All /api/* JSON endpoints: Cache-Control: no-store (never cached by browser, CDN, or Service Worker).",
+      "In your browser: your theme (`solicon-theme`), the entries you voted for (`solicon-voted`), and a copy of the site for offline reading. Clearing site data removes all three.",
+      "When you vote: we store a one-way hash made from your network address, a secret and the entry name. It prevents double votes and is kept for as long as the vote counts.",
+      "When you vote or send a suggestion: a separate hashed counter enforces the hourly limit. Expired counters are deleted daily.",
+      "When you send a suggestion: we store what you typed, plus your wallet address if you chose to attach it.",
+      "Your raw network address is never written to our database. Cloudflare, which hosts the site, processes it to deliver pages.",
+      "Pages check for a newer version on each visit. API responses are never cached.",
     ],
   },
   {
     id: "api",
     group: "Platform",
-    title: "Public API Reference",
-    summary:
-      "Read and write endpoints exposed by the Solicon Worker.",
+    title: "API",
+    summary: "The four endpoints behind votes and suggestions.",
     paragraphs: [
-      "All responses return `application/json` with `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`. State-changing `POST` requests enforce same-origin checks when an `Origin` header is present.",
+      "Responses are JSON and are never cached. Requests that change something are refused when they come from another website.",
+      "Errors have the form `{ \"error\": \"…\" }`. An unknown entry returns 404, a reached limit returns 429, and 503 means the database is unavailable.",
     ],
     codeBlock: {
       label: "Endpoints",
-      content: `GET  /api/config             -> { siteName, tokenSymbol, tokenMint, tokenLaunched, hasDatabase }
-GET  /api/terms              -> { votes, pendingCount, storageMode }
-POST /api/terms/:slug/vote   -> { slug, votes, alreadyVoted }   (30 req / hr / hashed IP)
-POST /api/submissions        -> 201 { id, status: "pending" }    (5 req / hr / hashed IP, <= 4096 B)`,
+      content: `GET /api/config
+  siteName, tokenSymbol, tokenMint, tokenLaunched, hasDatabase
+
+GET /api/terms
+  votes, pendingCount, storageMode
+
+POST /api/terms/:slug/vote
+  slug, votes, alreadyVoted
+  30 an hour per network address
+
+POST /api/submissions
+  201: id, status "pending"
+  5 an hour per network address, 4096 bytes at most`,
     },
-  },
-  {
-    id: "troubleshooting",
-    group: "Start Here",
-    title: "Limitations & Troubleshooting",
-    summary:
-      "Known boundaries in v1 and quick steps for common issues.",
-    paragraphs: [
-      "If no Solana wallet is detected when clicking Wallet, install a Wallet Standard compatible browser extension (or refresh after unlocking it). Mobile wallets without an in-app browser extension cannot connect through desktop browser extensions.",
-      "If upvotes or submissions show a service-unavailable notice, either the local D1 database has not been migrated or the site is running in static preview mode. You can still browse the Dashboard, Dictionary, Encyclopedia, and Slang Decoder offline.",
-    ],
   },
 ];
 

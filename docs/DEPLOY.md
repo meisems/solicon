@@ -5,7 +5,7 @@ This file is strictly for operators and is **not** bundled into the public web a
 ## Architecture Summary
 
 One Cloudflare Worker (`solicon`) serves:
-- **Static assets (`./dist`)** via Workers Static Assets (`ASSETS` binding) for the React SPA, fonts, CSS, and `public/_headers`.
+- **Static assets (`./dist`)** via Workers Static Assets (`ASSETS` binding): one HTML file per page (home, every term, guide and doc), the React bundle, fonts, CSS, and `public/_headers`. Unknown addresses return a real 404 (`not_found_handling: "404-page"`).
 - **Dynamic API (`/api/*`)** routed Worker-first (`run_worker_first: ["/api/*"]`) with `Cache-Control: no-store`.
 - **Relational database (`DB`)** via Cloudflare D1 for `term_votes`, `vote_receipts`, `submissions` (pending moderation queue), and `rate_limits`.
 - **Scheduled Cron Trigger** (`17 3 * * *`) cleaning expired `rate_limits` rows once daily.
@@ -15,7 +15,7 @@ One Cloudflare Worker (`solicon`) serves:
 In the Cloudflare Dashboard:
 1. Open **Storage & Databases → D1 SQL Database → Create**.
 2. Name it `solicon` and pick a nearby region.
-3. Copy the **Database ID** and replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.jsonc`.
+3. Copy the **Database ID** into `database_id` in `wrangler.jsonc`. The repository already names a database; replace the ID only if you create a new one.
 
 ## 2. Connect Git Repository (Workers Builds)
 
@@ -25,7 +25,18 @@ In the Cloudflare Dashboard:
    - **Build command:** `npm run build`
    - **Deploy command:** `npx wrangler deploy`
    - **Root directory:** `/` (or `solicon` if inside a monorepo)
-4. Click **Save and Deploy**.
+4. Optional: add the build variable `SITE_URL` (for example `https://example.com`, your real public address). With it, the build adds canonical links, a share image and `sitemap.xml`. Without it those are left out, because they need an absolute address.
+5. Click **Save and Deploy**.
+
+### Before each deploy
+
+- `npm run check` validates the dictionary and guides (links between entries, glosses, aliases, sources).
+- `npm run typecheck`
+- After adding, renaming or removing a term, run `npm run check -- --write`. It regenerates `worker/termSlugs.ts`, the list of entries that accept votes.
+
+### Service worker
+
+Each build stamps `dist/sw.js` with a hash of its own contents, so any change reaches returning visitors as an "Update now" notice. Do not cache `/sw.js`; `_headers` already sets `no-cache`.
 
 ## 3. Bindings, Variables & Secrets
 
@@ -40,7 +51,7 @@ In **Workers & Pages → solicon → Settings**:
 - `LEX_MINT`: leave empty (`""`) until the real SPL token mint is deployed; the Token page stays in Pre-Launch TBD state while empty.
 
 ### Secrets (Encrypted)
-- `RATE_LIMIT_SALT`: generate a strong random string (at least 32 chars) and save it as a Secret so hashed IP rate-limit keys cannot be guessed.
+- `RATE_LIMIT_SALT`: generate a strong random string (at least 32 chars) and save it as a Secret so hashed IP rate-limit keys cannot be guessed. If it is missing, the Worker falls back to a public default and logs a warning. Changing it later lets everyone vote once more, because old receipts no longer match.
 
 ## 4. Apply D1 Migrations
 

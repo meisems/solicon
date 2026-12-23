@@ -1,3 +1,5 @@
+import { TERM_SLUGS } from "./termSlugs";
+
 export interface Env {
   ASSETS: Fetcher;
   DB?: D1Database;
@@ -8,6 +10,7 @@ export interface Env {
 }
 
 const ALLOWED_CATEGORIES = new Set([
+  "Protocol",
   "Solana Native",
   "Memecoins",
   "DeFi",
@@ -27,12 +30,12 @@ const ALLOWED_POS = new Set([
 
 const ALLOWED_ENTRY_TYPES = new Set(["term", "encyclopedia"]);
 
-const SLUG_RE = /^[a-z0-9-]{1,64}$/;
 const BASE58_ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const MAX_BODY_BYTES = 4096;
 const VOTE_LIMIT_PER_HOUR = 30;
 const SUBMISSION_LIMIT_PER_HOUR = 5;
 const HOUR_SECONDS = 3600;
+const TERMS_CACHE_MS = 30_000;
 
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -85,34 +88,53 @@ async function checkRateLimit(
   windowSeconds: number,
 ): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
   const now = Math.floor(Date.now() / 1000);
-  const existing = await db
-    .prepare("SELECT count, reset_at FROM rate_limits WHERE bucket_key = ?")
-    .bind(bucketKey)
+  // One statement, so parallel requests cannot both read the old count.
+  const row = await db
+    .prepare(
+      `INSERT INTO rate_limits (bucket_key, count, reset_at) VALUES (?1, 1, ?2)
+       ON CONFLICT(bucket_key) DO UPDATE SET
+         count = CASE WHEN reset_at <= ?3 THEN 1 ELSE count + 1 END,
+         reset_at = CASE WHEN reset_at <= ?3 THEN excluded.reset_at ELSE reset_at END
+       RETURNING count, reset_at`,
+    )
+    .bind(bucketKey, now + windowSeconds, now)
     .first<{ count: number; reset_at: number }>();
+  if (!row) throw new Error("Rate limit row missing");
+  return {
+    allowed: row.count <= maxRequests,
+    retryAfterSeconds: Math.max(1, row.reset_at - now),
+  };
+}
 
-  if (!existing || existing.reset_at <= now) {
-    const resetAt = now + windowSeconds;
-    await db
-      .prepare(
-        "INSERT INTO rate_limits (bucket_key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT(bucket_key) DO UPDATE SET count = 1, reset_at = excluded.reset_at",
-      )
-      .bind(bucketKey, resetAt)
-      .run();
-    return { allowed: true, retryAfterSeconds: 0 };
+function rateLimited(error: string, retryAfterSeconds: number): Response {
+  const res = jsonResponse({ error, retryAfterSeconds }, 429);
+  res.headers.set("Retry-After", String(retryAfterSeconds));
+  return res;
+}
+
+interface TermsState {
+  votes: Record<string, number>;
+  pendingCount: number;
+}
+
+// Shared by requests that hit the same isolate, so a busy page does not
+// re-read every vote row from D1 each time. Cleared when a vote lands here.
+let termsCache: { at: number; state: TermsState } | null = null;
+
+async function readTerms(db: D1Database): Promise<TermsState> {
+  if (termsCache && Date.now() - termsCache.at < TERMS_CACHE_MS) return termsCache.state;
+  const [voteRows, pendingRows] = await db.batch<Record<string, unknown>>([
+    db.prepare("SELECT slug, votes FROM term_votes"),
+    db.prepare("SELECT COUNT(*) AS total FROM submissions WHERE status = 'pending'"),
+  ]);
+  const votes: Record<string, number> = {};
+  for (const row of voteRows.results) {
+    const slug = String(row.slug);
+    if (TERM_SLUGS.has(slug)) votes[slug] = Number(row.votes) || 0;
   }
-
-  if (existing.count >= maxRequests) {
-    return {
-      allowed: false,
-      retryAfterSeconds: Math.max(1, existing.reset_at - now),
-    };
-  }
-
-  await db
-    .prepare("UPDATE rate_limits SET count = count + 1 WHERE bucket_key = ?")
-    .bind(bucketKey)
-    .run();
-  return { allowed: true, retryAfterSeconds: 0 };
+  const state = { votes, pendingCount: Number(pendingRows.results[0]?.total) || 0 };
+  termsCache = { at: Date.now(), state };
+  return state;
 }
 
 function cleanText(value: unknown, maxLen: number): string {
@@ -142,6 +164,9 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   const path = url.pathname;
   const method = request.method.toUpperCase();
   const salt = env.RATE_LIMIT_SALT || "solicon-default-salt";
+  if (method === "POST" && !env.RATE_LIMIT_SALT) {
+    console.warn("RATE_LIMIT_SALT is not set: stored address hashes use a public default salt.");
+  }
 
   // Reject cross-origin state-changing requests.
   if (method === "POST" && !isSameOrigin(request)) {
@@ -170,24 +195,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       });
     }
     try {
-      const voteRows = await env.DB.prepare(
-        "SELECT slug, votes FROM term_votes LIMIT 500",
-      ).all<{ slug: string; votes: number }>();
-
-      const pendingRow = await env.DB.prepare(
-        "SELECT COUNT(*) as total FROM submissions WHERE status = 'pending'",
-      ).first<{ total: number }>();
-
-      const votes: Record<string, number> = {};
-      for (const row of voteRows.results || []) {
-        votes[row.slug] = Number(row.votes) || 0;
-      }
-
-      return jsonResponse({
-        votes,
-        pendingCount: Number(pendingRow?.total) || 0,
-        storageMode: "d1",
-      });
+      return jsonResponse({ ...(await readTerms(env.DB)), storageMode: "d1" });
     } catch {
       return jsonResponse({
         votes: {},
@@ -201,8 +209,8 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   const voteMatch = path.match(/^\/api\/terms\/([^/]+)\/vote$/);
   if (method === "POST" && voteMatch) {
     const slug = voteMatch[1].toLowerCase();
-    if (!SLUG_RE.test(slug)) {
-      return jsonResponse({ error: "Invalid term slug." }, 400);
+    if (!TERM_SLUGS.has(slug)) {
+      return jsonResponse({ error: "There is no dictionary entry with that slug." }, 404);
     }
     if (!env.DB) {
       return jsonResponse(
@@ -220,21 +228,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         HOUR_SECONDS,
       );
       if (!limit.allowed) {
-        return new Response(
-          JSON.stringify({
-            error: "Vote rate limit reached. Try again later.",
-            retryAfterSeconds: limit.retryAfterSeconds,
-          }),
-          {
-            status: 429,
-            headers: {
-              "Content-Type": "application/json; charset=utf-8",
-              "Cache-Control": "no-store",
-              "Retry-After": String(limit.retryAfterSeconds),
-              "X-Content-Type-Options": "nosniff",
-            },
-          },
-        );
+        return rateLimited("Vote rate limit reached. Try again later.", limit.retryAfterSeconds);
       }
 
       const receiptKey = await sha256Hex(`${ipHash}:${slug}`);
@@ -252,6 +246,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         )
           .bind(slug, nowIso)
           .run();
+        termsCache = null;
       }
 
       const current = await env.DB.prepare(
@@ -344,21 +339,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         HOUR_SECONDS,
       );
       if (!limit.allowed) {
-        return new Response(
-          JSON.stringify({
-            error: "Submission rate limit reached. Try again later.",
-            retryAfterSeconds: limit.retryAfterSeconds,
-          }),
-          {
-            status: 429,
-            headers: {
-              "Content-Type": "application/json; charset=utf-8",
-              "Cache-Control": "no-store",
-              "Retry-After": String(limit.retryAfterSeconds),
-              "X-Content-Type-Options": "nosniff",
-            },
-          },
-        );
+        return rateLimited("Submission rate limit reached. Try again later.", limit.retryAfterSeconds);
       }
 
       const id = crypto.randomUUID();

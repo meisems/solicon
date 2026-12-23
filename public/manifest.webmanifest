@@ -1,7 +1,8 @@
 {
-  "name": "Solicon — Multi-Chain Crypto Dictionary & Encyclopedia",
+  "id": "/",
+  "name": "Solicon — Crypto Slang Dictionary, Decoder & Encyclopedia",
   "short_name": "Solicon",
-  "description": "Interactive multi-chain crypto slang dictionary, CT slang decoder, and encyclopedia.",
+  "description": "Crypto slang dictionary, decoder and encyclopedia. Works offline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,10 +10,38 @@
   "theme_color": "#0B0D10",
   "icons": [
     {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Decode a post",
+      "url": "/decoder"
+    },
+    {
+      "name": "Dictionary",
+      "url": "/dictionary"
     }
   ]
 }

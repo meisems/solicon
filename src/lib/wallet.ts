@@ -1,7 +1,7 @@
 import { getWallets } from "@wallet-standard/app";
 
 interface StandardConnectFeature {
-  connect: () => Promise<{ accounts: readonly { address: string }[] }>;
+  connect: () => Promise<{ accounts: readonly { address: string; chains: readonly string[] }[] }>;
 }
 
 interface StandardDisconnectFeature {
@@ -41,9 +41,10 @@ export function discoverSolanaWallets(): DetectedSolanaWallet[] {
         icon: wallet.icon,
         connect: async () => {
           const result = await connectFeature.connect();
-          const first = result.accounts[0];
+          // Multi-chain wallets also return Ethereum or Sui accounts.
+          const first = result.accounts.find((a) => a.chains.some((c) => c.startsWith("solana:")));
           if (!first?.address) {
-            throw new Error(`No account returned by ${wallet.name}.`);
+            throw new Error(`${wallet.name} did not share a Solana account.`);
           }
           return first.address;
         },
@@ -58,6 +59,11 @@ export function discoverSolanaWallets(): DetectedSolanaWallet[] {
   } catch {
     return [];
   }
+}
+
+/** Wallets can register after the page loads; call `fn` when one does. */
+export function onWalletRegistered(fn: () => void): () => void {
+  return getWallets().on("register", fn);
 }
 
 export function truncateAddress(address: string): string {

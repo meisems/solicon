@@ -1,496 +1,232 @@
-import { useMemo, useRef, useState } from "react";
-import {
-  LEXICON_CHAINS,
-  LEXICON_ENTRIES,
-  getEntryBySlug,
-  getWordOfTheDay,
-  type LexiconEntry,
-} from "../data/lexicon";
-import {
-  ENCYCLOPEDIA_ARTICLES,
-  getArticlesReferencingTerm,
-} from "../data/encyclopedia";
+import { useMemo, useState, type MouseEvent } from "react";
+import { ENCYCLOPEDIA_ARTICLES, readingMinutes } from "../data/encyclopedia";
+import { GLOSSES } from "../data/glosses";
+import { ALPHABETICAL_ENTRIES, LEXICON_ENTRIES, getEntryBySlug, getWordOfTheDay } from "../data/lexicon";
 import { SAMPLE_TWEETS, decodeSlangText } from "../lib/decoder";
-import type { AppConfig } from "../lib/api";
+import { guidePath, termPath } from "../lib/routes";
+import { Link, navigate } from "../lib/router";
+import { searchGuides, searchTerms } from "../lib/search";
+import { DecodedText } from "./DecodedText";
+import { setDecoderText } from "./DecoderView";
+import { EntryMeta, EntrySections } from "./EntrySections";
+import { VoteButton, useVotes } from "./VoteButton";
 
-interface DashboardViewProps {
-  config: AppConfig;
-  votes: Record<string, number>;
-  votedSlugs: Set<string>;
-  storageMode: "d1" | "seed-only" | "loading";
-  onUpvote: (slug: string) => void;
-  onOpenDictionary: (termSlug?: string) => void;
-  onOpenEncyclopedia: (articleSlug?: string) => void;
-  onOpenDecoder: () => void;
-  onOpenSubmit: () => void;
-}
-
-type LedgerTab = "top" | "core" | "caution" | "memecoins";
-
-const LEDGER_TABS: { key: LedgerTab; label: string }[] = [
-  { key: "top", label: "Top Voted" },
-  { key: "core", label: "Solana Core" },
-  { key: "caution", label: "Caution" },
+const SHELVES = [
+  { key: "useful", label: "Most useful" },
+  { key: "caution", label: "Know the risks" },
+  { key: "solana", label: "Solana" },
   { key: "memecoins", label: "Memecoins" },
-];
+] as const;
 
-export function DashboardView({
-  config,
-  votes,
-  votedSlugs,
-  storageMode,
-  onUpvote,
-  onOpenDictionary,
-  onOpenEncyclopedia,
-  onOpenDecoder,
-  onOpenSubmit,
-}: DashboardViewProps) {
-  const utcDate = useMemo(() => new Date().toISOString().slice(0, 10), []);
-  const wotd = useMemo(() => getWordOfTheDay(utcDate), [utcDate]);
+/** Where the entry panel sits beside the lists instead of far below them. */
+const SIDE_BY_SIDE = "(min-width: 1081px)";
+
+export function DashboardView() {
+  const { status, counts } = useVotes();
+  const today = new Date().toISOString().slice(0, 10);
+  const wotd = getWordOfTheDay(today);
 
   const [query, setQuery] = useState("");
-  const [ledgerTab, setLedgerTab] = useState<LedgerTab>("top");
-  const [inspectedSlug, setInspectedSlug] = useState<string>(wotd.slug);
-  const [miniInput, setMiniInput] = useState(SAMPLE_TWEETS[0].text);
-  const searchRef = useRef<HTMLInputElement | null>(null);
+  const [shelf, setShelf] = useState<(typeof SHELVES)[number]["key"]>("useful");
+  const [openSlug, setOpenSlug] = useState(wotd.slug);
+  const [text, setText] = useState(SAMPLE_TWEETS[1].text);
 
-  const totalVotes = useMemo(
-    () => Object.values(votes).reduce((acc, n) => acc + (Number(n) || 0), 0),
-    [votes],
+  const terms = useMemo(() => searchTerms(query), [query]);
+  const guides = useMemo(() => searchGuides(query).slice(0, 3), [query]);
+  const decoded = useMemo(() => decodeSlangText(text), [text]);
+  const searching = query.trim() !== "";
+
+  const votedCount = Object.values(counts).filter((n) => n > 0).length;
+  const shelfEntries = useMemo(
+    () =>
+      ALPHABETICAL_ENTRIES.filter((e) => {
+        if (shelf === "caution") return e.signal === "caution";
+        if (shelf === "solana") return e.chain === "Solana";
+        if (shelf === "memecoins") return e.category === "Memecoins";
+        return true;
+      })
+        .sort((a, b) => (counts[b.slug] ?? 0) - (counts[a.slug] ?? 0))
+        .slice(0, 8),
+    [shelf, counts],
   );
 
-  const searchHits = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return null;
-    const terms = LEXICON_ENTRIES.filter(
-      (e) =>
-        e.term.toLowerCase().includes(q) ||
-        e.aliases.some((a) => a.toLowerCase().includes(q)) ||
-        e.definition.toLowerCase().includes(q),
-    ).slice(0, 6);
-    const guides = ENCYCLOPEDIA_ARTICLES.filter(
-      (a) =>
-        a.title.toLowerCase().includes(q) ||
-        a.summary.toLowerCase().includes(q) ||
-        a.category.toLowerCase().includes(q),
-    ).slice(0, 3);
-    return { terms, guides };
-  }, [query]);
-
-  const ledgerEntries = useMemo(() => {
-    let list: LexiconEntry[] = [...LEXICON_ENTRIES];
-    if (ledgerTab === "core") {
-      list = list.filter((e) => e.signal === "solana-core");
-    } else if (ledgerTab === "caution") {
-      list = list.filter((e) => e.signal === "caution");
-    } else if (ledgerTab === "memecoins") {
-      list = list.filter((e) => e.category === "Memecoins");
-    }
-    list.sort((a, b) => {
-      const diff = (votes[b.slug] ?? 0) - (votes[a.slug] ?? 0);
-      return diff !== 0 ? diff : a.term.localeCompare(b.term);
-    });
-    return list.slice(0, 9);
-  }, [ledgerTab, votes]);
-
-  const inspected: LexiconEntry = getEntryBySlug(inspectedSlug) ?? wotd;
-  const inspectedGuides = getArticlesReferencingTerm(inspected.slug);
-  const miniDecoded = useMemo(() => decodeSlangText(miniInput), [miniInput]);
-  const featuredGuides = ENCYCLOPEDIA_ARTICLES.slice(0, 3);
+  const open = getEntryBySlug(openSlug) ?? wotd;
+  const pick = (slug: string) => {
+    if (window.matchMedia(SIDE_BY_SIDE).matches) setOpenSlug(slug);
+    else navigate(termPath(slug));
+  };
+  /** Rows are real links; on wide screens a plain click opens the side panel instead. */
+  const peek = (slug: string) => (e: MouseEvent) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!window.matchMedia(SIDE_BY_SIDE).matches) return;
+    e.preventDefault();
+    setOpenSlug(slug);
+  };
 
   return (
-    <section aria-labelledby="dashboard-heading" className="dashboard">
-      {/* Compact Command Header */}
-      <header className="dash-header">
-        <div className="dash-header-copy">
-          <p className="kicker">
-            <span>Solicon Workbench</span>
-            <span aria-hidden="true">·</span>
-            <span>{utcDate} UTC</span>
-          </p>
-          <h1 id="dashboard-heading" className="dash-title">
-            Decode crypto slang across every chain.
-          </h1>
-        </div>
+    <section aria-labelledby="dashboard-heading">
+      <h1 id="dashboard-heading" className="dash-title" tabIndex={-1}>
+        Crypto slang, in plain English.
+      </h1>
 
-        <button
-          type="button"
-          className="wotd-stamp"
-          onClick={() => setInspectedSlug(wotd.slug)}
-          title="Inspect Word of the Day"
-        >
-          <span className="wotd-stamp-label">Word of the Day</span>
-          <span className="wotd-stamp-word">{wotd.term}</span>
-          <span className="wotd-stamp-ipa">{wotd.phonetic}</span>
-        </button>
-      </header>
-
-      {/* Global Search Bar */}
-      <div className="dash-search-wrap">
-        <label htmlFor="dash-global-search" className="sr-only">
-          Search dictionary terms and encyclopedia guides
+      <form
+        className="search-field dash-search"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!searching) return;
+          navigate(terms.entries[0] && !terms.fuzzy ? termPath(terms.entries[0].slug) : `/dictionary?q=${encodeURIComponent(query.trim())}`);
+        }}
+      >
+        <label htmlFor="dash-search" className="sr-only">
+          Search terms and guides
         </label>
         <input
-          ref={searchRef}
-          id="dash-global-search"
+          id="dash-search"
+          data-search
           type="search"
-          className="dash-search-input"
+          className="search-input"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={`Search all ${LEXICON_ENTRIES.length} terms & ${ENCYCLOPEDIA_ARTICLES.length} encyclopedia guides (e.g. jito, bonding curve, ATA, honeypot)…`}
+          placeholder={`Look up any of ${LEXICON_ENTRIES.length} terms`}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
         />
-        <button type="button" className="btn-primary" onClick={onOpenSubmit}>
-          + Submit
-        </button>
-      </div>
+        <kbd aria-hidden="true">/</kbd>
+      </form>
 
-      {searchHits && (
-        <div className="dash-search-results" role="region" aria-label="Search results">
-          <div className="dash-search-col">
-            <p className="panel-label" style={{ marginBottom: "0.45rem" }}>
-              <span>Dictionary Matches ({searchHits.terms.length})</span>
-            </p>
-            {searchHits.terms.length === 0 ? (
-              <p className="detail-text" style={{ fontSize: "0.86rem" }}>
-                No terms matched.
-              </p>
-            ) : (
-              <div className="dash-hit-list">
-                {searchHits.terms.map((t) => (
-                  <button
-                    key={t.slug}
-                    type="button"
-                    className="dash-hit-btn"
-                    onClick={() => {
-                      setInspectedSlug(t.slug);
-                      setQuery("");
-                    }}
-                  >
-                    <strong>{t.term}</strong>
-                    <span>{t.category}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="dash-search-col">
-            <p className="panel-label" style={{ marginBottom: "0.45rem" }}>
-              <span>Encyclopedia Guides ({searchHits.guides.length})</span>
-            </p>
-            {searchHits.guides.length === 0 ? (
-              <p className="detail-text" style={{ fontSize: "0.86rem" }}>
-                No guides matched.
-              </p>
-            ) : (
-              <div className="dash-hit-list">
-                {searchHits.guides.map((g) => (
-                  <button
-                    key={g.slug}
-                    type="button"
-                    className="dash-hit-btn"
-                    onClick={() => onOpenEncyclopedia(g.slug)}
-                  >
-                    <strong>{g.title}</strong>
-                    <span>{g.readingMinutes} min →</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+      {searching && (
+        <div className="panel dash-results" role="region" aria-label="Search results">
+          {terms.fuzzy && <p className="muted">No exact match. Did you mean:</p>}
+          {terms.entries.length > 0 && (
+            <ul className="term-rows is-results">
+              {terms.entries.slice(0, 6).map((e) => (
+                <li key={e.slug}>
+                  <Link href={termPath(e.slug)} className="term-row">
+                    <span className="term-row-word">{e.term}</span>
+                    <span className="term-row-gloss">{GLOSSES[e.slug]}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {guides.length > 0 && (
+            <ul className="guide-links">
+              {guides.map((g) => (
+                <li key={g.slug}>
+                  <Link href={guidePath(g.slug)}>{g.title}</Link>
+                  <span>guide</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {terms.entries.length === 0 && guides.length === 0 && (
+            <p className="muted">Nothing matches “{query.trim()}”.</p>
+          )}
+          {terms.entries.length > 6 && (
+            <Link className="text-link" href={`/dictionary?q=${encodeURIComponent(query.trim())}`}>
+              All {terms.entries.length} matches →
+            </Link>
+          )}
         </div>
       )}
 
-      {/* Truthful Telemetry Strip */}
-      <div className="telemetry-strip" aria-label="Workspace index summary">
-        <button
-          type="button"
-          className="telemetry-cell"
-          onClick={() => onOpenDictionary()}
-        >
-          <span className="telemetry-label">Dictionary</span>
-          <span className="telemetry-value">{LEXICON_ENTRIES.length}</span>
-          <span className="telemetry-sub">{LEXICON_CHAINS.length} ecosystems →</span>
-        </button>
-        <button
-          type="button"
-          className="telemetry-cell"
-          onClick={() => onOpenEncyclopedia()}
-        >
-          <span className="telemetry-label">Encyclopedia</span>
-          <span className="telemetry-value">{ENCYCLOPEDIA_ARTICLES.length}</span>
-          <span className="telemetry-sub">in-depth guides →</span>
-        </button>
-        <div className="telemetry-cell is-static">
-          <span className="telemetry-label">Live D1 Votes</span>
-          <span className="telemetry-value">
-            {storageMode === "loading" ? "…" : totalVotes}
-          </span>
-          <span className="telemetry-sub">
-            {storageMode === "d1" ? "synced from D1" : "seed catalog"}
-          </span>
-        </div>
-        <div className="telemetry-cell is-static">
-          <span className="telemetry-label">{config.tokenSymbol} Status</span>
-          <span className="telemetry-value is-text">
-            {config.tokenLaunched ? "Live" : "Pre-Launch"}
-          </span>
-          <span className="telemetry-sub">
-            {config.tokenLaunched ? "mint configured" : "TBD — not live yet"}
-          </span>
-        </div>
-      </div>
-
-      {/* 2-Column Interactive Workbench */}
-      <div className="workbench-grid">
-        {/* Left Column: Quick Lexicon Ledger + Inline Mini Decoder */}
-        <div className="workbench-col">
-          <section className="panel" aria-labelledby="ledger-heading">
-            <div className="panel-head-row">
-              <h2 id="ledger-heading" className="panel-heading">
-                Lexicon Ledger
+      <div className="dash-grid">
+        <div className="stack">
+          <section className="panel" aria-labelledby="dash-decoder">
+            <div className="panel-head">
+              <h2 id="dash-decoder" className="panel-title">
+                Decode a post
               </h2>
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => onOpenDictionary()}
-              >
-                Full A–Z →
-              </button>
+              <Link href="/decoder" className="text-link" onClick={() => setDecoderText(text)}>
+                Open decoder →
+              </Link>
             </div>
-
-            <div className="ledger-tabs" role="tablist" aria-label="Ledger filter">
-              {LEDGER_TABS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={ledgerTab === t.key}
-                  className={`ledger-tab ${ledgerTab === t.key ? "is-active" : ""}`}
-                  onClick={() => setLedgerTab(t.key)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="ledger-list">
-              {ledgerEntries.map((entry) => {
-                const isSelected = inspected.slug === entry.slug;
-                const count = votes[entry.slug] ?? 0;
-                const voted = votedSlugs.has(entry.slug);
-                return (
-                  <div
-                    key={entry.slug}
-                    className={`ledger-row ${isSelected ? "is-selected" : ""}`}
-                  >
-                    <button
-                      type="button"
-                      className="ledger-row-main"
-                      aria-pressed={isSelected}
-                      onClick={() => setInspectedSlug(entry.slug)}
-                    >
-                      <span className="ledger-term">{entry.term}</span>
-                      <span className="ledger-meta">{entry.chain}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`vote-btn vote-compact ${voted ? "is-voted" : ""}`}
-                      aria-label={`Upvote ${entry.term}, ${count} votes`}
-                      onClick={() => onUpvote(entry.slug)}
-                    >
-                      <span aria-hidden="true">▲</span>
-                      <span>{count}</span>
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="panel" aria-labelledby="mini-decoder-heading">
-            <div className="panel-head-row">
-              <h2 id="mini-decoder-heading" className="panel-heading">
-                Quick Slang Decoder
-              </h2>
-              <button type="button" className="link-btn" onClick={onOpenDecoder}>
-                Full Decoder →
-              </button>
-            </div>
-            <label htmlFor="dash-mini-decoder" className="sr-only">
-              Paste crypto slang text to decode
+            <label htmlFor="dash-decoder-input" className="sr-only">
+              Text to decode
             </label>
             <textarea
-              id="dash-mini-decoder"
-              className="mini-decoder-input"
-              value={miniInput}
-              onChange={(e) => setMiniInput(e.target.value)}
-              rows={3}
-              placeholder="Paste a CT post or alert…"
+              id="dash-decoder-input"
+              className="decoder-textarea is-short"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Paste a post here"
             />
-            <div className="sample-row" style={{ marginTop: "0.55rem" }}>
-              <button
-                type="button"
-                className="pill-btn pill-compact"
-                onClick={() => setMiniInput(SAMPLE_TWEETS[0].text)}
-              >
-                Launch sample
-              </button>
-              <button
-                type="button"
-                className="pill-btn pill-compact"
-                onClick={() => setMiniInput(SAMPLE_TWEETS[1].text)}
-              >
-                Security sample
-              </button>
+            {text.trim() && <DecodedText result={decoded} mode="gloss" selectedSlug={openSlug} onPick={pick} />}
+          </section>
+
+          <section className="panel" aria-labelledby="dash-shelf">
+            <div className="panel-head">
+              <h2 id="dash-shelf" className="panel-title">
+                Browse
+              </h2>
+              <Link href="/dictionary" className="text-link">
+                Full A–Z →
+              </Link>
             </div>
-            <div className="mini-decoded-chips" aria-live="polite">
-              <span className="mini-decoded-count">
-                {miniDecoded.uniqueEntries.length} terms detected:
-              </span>
-              {miniDecoded.uniqueEntries.slice(0, 8).map((entry) => (
-                <button
-                  key={entry.slug}
-                  type="button"
-                  className="related-chip"
-                  onClick={() => setInspectedSlug(entry.slug)}
-                >
-                  {entry.term}
+            <div className="chip-row" role="group" aria-label="Choose a list">
+              {SHELVES.map((s) => (
+                <button key={s.key} type="button" className="chip" aria-pressed={shelf === s.key} onClick={() => setShelf(s.key)}>
+                  {s.label}
                 </button>
               ))}
             </div>
+            {shelf === "useful" && votedCount < 8 && status !== "loading" && (
+              <p className="muted">
+                {status !== "live"
+                  ? "Votes are unavailable right now, so this list is alphabetical."
+                  : votedCount === 0
+                    ? "Nobody has voted yet, so this list is alphabetical."
+                    : "Few entries have votes yet. Those come first; the rest are alphabetical."}
+              </p>
+            )}
+            <ul className="term-rows has-votes">
+              {shelfEntries.map((e) => (
+                <li key={e.slug} className={open.slug === e.slug ? "is-open" : ""}>
+                  <Link href={termPath(e.slug)} className="term-row" onClick={peek(e.slug)}>
+                    <span className="term-row-word">{e.term}</span>
+                    <span className="term-row-gloss">{GLOSSES[e.slug]}</span>
+                  </Link>
+                  <VoteButton slug={e.slug} term={e.term} />
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
 
-        {/* Right Column: Live Term Inspector + Featured Encyclopedia Dossier */}
-        <div className="workbench-col">
-          <aside className="panel inspector-pane" aria-labelledby="inspector-term">
-            <div className="panel-head-row">
-              <span className="kicker" style={{ margin: 0 }}>
-                Live Term Inspector
-              </span>
-              <span className={`signal-tag signal-${inspected.signal}`}>
-                {inspected.signal === "solana-core"
-                  ? "Solana Core"
-                  : inspected.signal === "caution"
-                    ? "Caution"
-                    : "Slang"}
-              </span>
+        <div className="stack">
+          <article className="folio" aria-labelledby="dash-entry">
+            <div className="folio-head">
+              <p>{open.slug === wotd.slug ? "Word of the day" : "Entry"}</p>
+              <Link href={termPath(open.slug)}>Open page →</Link>
             </div>
-
-            <h2 id="inspector-term" className="inspector-headword">
-              {inspected.term}
-            </h2>
-            <p className="entry-phonetic" style={{ marginBottom: "0.95rem" }}>
-              <span className="ipa">{inspected.phonetic}</span>
-              <span className="entry-pos">{inspected.partOfSpeech}</span>
-              <span className="chain-tag">{inspected.chain}</span>
-              <span>· {inspected.category}</span>
-            </p>
-
-            <div className="detail-section">
-              <span className="detail-label">Definition</span>
-              <p className="detail-text">{inspected.definition}</p>
-            </div>
-
-            <div className="detail-section">
-              <span className="detail-label">{inspected.chain} Context</span>
-              <p className="detail-text">{inspected.chainContext}</p>
-            </div>
-
-            <div className="detail-section">
-              <span className="detail-label">In a Sentence</span>
-              <blockquote className="entry-quote" style={{ marginBottom: 0 }}>
-                “{inspected.example}”
-              </blockquote>
-            </div>
-
-            {inspected.related.length > 0 && (
-              <div className="detail-section">
-                <span className="detail-label">Related</span>
-                <div className="entry-related" style={{ marginBottom: 0 }}>
-                  {inspected.related.map((slug) => {
-                    const rel = getEntryBySlug(slug);
-                    if (!rel) return null;
-                    return (
-                      <button
-                        key={slug}
-                        type="button"
-                        className="related-chip"
-                        onClick={() => setInspectedSlug(slug)}
-                      >
-                        {rel.term}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {inspectedGuides.length > 0 && (
-              <div className="detail-section">
-                <span className="detail-label">In the Encyclopedia</span>
-                <div className="dash-guide-links">
-                  {inspectedGuides.slice(0, 2).map((g) => (
-                    <button
-                      key={g.slug}
-                      type="button"
-                      className="btn-secondary btn-compact"
-                      onClick={() => onOpenEncyclopedia(g.slug)}
-                    >
-                      {g.title} →
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="entry-footer">
-              <button
-                type="button"
-                className={`vote-btn ${votedSlugs.has(inspected.slug) ? "is-voted" : ""}`}
-                onClick={() => onUpvote(inspected.slug)}
-              >
-                <span aria-hidden="true">▲</span>
-                <span>{votes[inspected.slug] ?? 0} votes</span>
-              </button>
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => onOpenDictionary(inspected.slug)}
-              >
-                Open in Dictionary →
-              </button>
-            </div>
-          </aside>
-
-          <section className="panel" aria-labelledby="dossier-heading">
-            <div className="panel-head-row">
-              <h2 id="dossier-heading" className="panel-heading">
-                Encyclopedia Dossier
+            <div className="term-body" aria-live="polite">
+              <h2 id="dash-entry" className="headword">
+                {open.term}
               </h2>
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => onOpenEncyclopedia()}
-              >
-                All {ENCYCLOPEDIA_ARTICLES.length} Guides →
-              </button>
+              <EntryMeta entry={open} />
+              <EntrySections entry={open} brief />
             </div>
-            <div className="dossier-list">
-              {featuredGuides.map((g) => (
-                <button
-                  key={g.slug}
-                  type="button"
-                  className="dossier-item"
-                  onClick={() => onOpenEncyclopedia(g.slug)}
-                >
-                  <span className="dossier-meta">
-                    {g.category} · {g.readingMinutes} min
-                  </span>
-                  <strong className="dossier-title">{g.title}</strong>
-                </button>
+          </article>
+
+          <section className="panel" aria-labelledby="dash-guides">
+            <div className="panel-head">
+              <h2 id="dash-guides" className="panel-title">
+                Guides
+              </h2>
+              <Link href="/encyclopedia" className="text-link">
+                All {ENCYCLOPEDIA_ARTICLES.length} →
+              </Link>
+            </div>
+            <ul className="guide-links">
+              {ENCYCLOPEDIA_ARTICLES.slice(0, 5).map((g) => (
+                <li key={g.slug}>
+                  <Link href={guidePath(g.slug)}>{g.title}</Link>
+                  <span>{readingMinutes(g)} min</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         </div>
       </div>

@@ -1,145 +1,101 @@
 import type { AppConfig } from "../lib/api";
+import { CopyButton } from "./CopyButton";
 
 interface TokenViewProps {
   config: AppConfig;
+  loaded: boolean;
   walletAddress: string | null;
   walletName: string | null;
 }
 
-const ROADMAP_ITEMS = [
+const IDEAS = [
   {
-    phase: "Planned · Phase 1",
-    title: "Lexicon Governance Votes",
-    description:
-      "Proposed snapshot voting allowing verified holders to approve disputed definitions, merge duplicate aliases, and prioritize new Encyclopedia guides.",
+    title: "Votes on definitions",
+    text: "Holders could vote on disputed definitions, merges of duplicate entries, and which guides to write next.",
   },
   {
-    phase: "Planned · Phase 2",
-    title: "Lexicographer Contributor Bounties",
-    description:
-      "Optional periodic rewards for community writers whose submitted slang entries or technical Encyclopedia explainers pass editorial review.",
+    title: "Contributor rewards",
+    text: "People whose suggested entries pass review could receive occasional rewards.",
   },
   {
-    phase: "Planned · Phase 3",
-    title: "Verified Editor Badges",
-    description:
-      "On-chain contributor profiles recognizing high-signal editors and Solana researchers who maintain accurate security and protocol entries.",
+    title: "Editor profiles",
+    text: "An on-chain record for editors who keep entries accurate over time.",
   },
   {
-    phase: "Planned · Phase 4",
-    title: "Public API & Embed Tiers",
-    description:
-      "Higher rate limits and customizable Slang Decoder widgets for Solana Telegram bots, dashboards, and community docs — keeping core browsing free.",
+    title: "Decoder for other sites",
+    text: "Embeddable decoders and higher API limits for bots and communities. Reading would stay free.",
   },
 ];
 
-export function TokenView({ config, walletAddress, walletName }: TokenViewProps) {
+export function TokenView({ config, loaded, walletAddress, walletName }: TokenViewProps) {
   const launched = config.tokenLaunched && config.tokenMint;
-
   return (
     <section aria-labelledby="token-heading">
-      <div className="edition-hero" style={{ gridTemplateColumns: "1fr" }}>
-        <div>
-          <p className="kicker">
-            <span>Token &amp; Utility</span>
-            <span aria-hidden="true">·</span>
-            <span>{launched ? "Live Mint Configured" : "Pre-Launch / Not Yet Live"}</span>
-          </p>
-          <h1 id="token-heading" className="page-title">
-            {config.tokenSymbol} — Token Status &amp; Roadmap
-          </h1>
-          <p className="page-lead">
-            Truthful status read straight from <code>/api/config</code>. Solicon displays zero
-            fabricated prices, charts, market caps, or holder counts. Token utilities listed below
-            are planned future concepts and are not active in v1.
-          </p>
-        </div>
-      </div>
-
-      <div className="token-grid">
-        <div className="panel">
-          <div className="panel-label">
-            <span>On-chain configuration</span>
-          </div>
-          <dl className="token-kv">
-            <div className="token-kv-row">
-              <dt>Ticker</dt>
-              <dd>{config.tokenSymbol}</dd>
-            </div>
-            <div className="token-kv-row">
-              <dt>Network</dt>
-              <dd>Solana (SPL Token)</dd>
-            </div>
-            <div className="token-kv-row">
-              <dt>Launch status</dt>
-              <dd>{launched ? "Mint address configured" : "Pre-Launch — TBD"}</dd>
-            </div>
-            <div className="token-kv-row">
-              <dt>Mint / Contract Address (CA)</dt>
-              <dd className="mono">{launched ? config.tokenMint : "Not deployed yet (TBD)"}</dd>
-            </div>
-          </dl>
-
-          {launched && (
-            <div className="sample-row" style={{ marginTop: "1rem" }}>
-              <a
-                className="btn-secondary btn-compact"
-                href={`https://solscan.io/token/${encodeURIComponent(config.tokenMint)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View on Solscan ↗
-              </a>
-              <a
-                className="btn-secondary btn-compact"
-                href={`https://explorer.solana.com/address/${encodeURIComponent(config.tokenMint)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Solana Explorer ↗
-              </a>
-            </div>
-          )}
-        </div>
-
-        <div className="panel">
-          <div className="panel-label">
-            <span>Connected wallet session</span>
-          </div>
-          <dl className="token-kv">
-            <div className="token-kv-row">
-              <dt>Status</dt>
-              <dd>{walletAddress ? `Connected (${walletName || "Solana Wallet"})` : "Not connected"}</dd>
-            </div>
-            <div className="token-kv-row">
-              <dt>Public Address</dt>
-              <dd className="mono">{walletAddress || "Use the Wallet button in the header"}</dd>
-            </div>
-            <div className="token-kv-row">
-              <dt>Token Balance Gating</dt>
-              <dd>Disabled in v1 (core reference is 100% open)</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-
-      <div style={{ marginBottom: "0.9rem" }}>
-        <p className="kicker" style={{ marginBottom: "0.35rem" }}>
-          Upcoming Utility Roadmap · Planned / Not Yet Active
+      <header className="page-head">
+        <h1 id="token-heading" className="page-title" tabIndex={-1}>
+          {!loaded
+            ? `${config.tokenSymbol} token`
+            : launched
+              ? `${config.tokenSymbol} is live`
+              : `${config.tokenSymbol} has not launched`}
+        </h1>
+        <p className="page-lead">
+          {!loaded
+            ? "The current status could not be loaded, so this page is not claiming one. Check again when you are online."
+            : launched
+              ? "The official mint address is below. Compare every character before you do anything with it."
+              : "There is no mint address yet. Anything trading under this name today is not ours."}
         </p>
-        <h2 style={{ margin: 0, fontFamily: "var(--font-serif)", fontSize: "1.8rem", fontWeight: 600 }}>
-          How {config.tokenSymbol} is designed to connect later
-        </h2>
-      </div>
+      </header>
 
-      <div className="roadmap-list">
-        {ROADMAP_ITEMS.map((item) => (
-          <article key={item.title} className="roadmap-item">
-            <span className="roadmap-phase">{item.phase}</span>
-            <h3>{item.title}</h3>
-            <p>{item.description}</p>
-          </article>
-        ))}
+      <div className="folio">
+        <dl className="facts">
+          <div>
+            <dt>Symbol</dt>
+            <dd>{config.tokenSymbol}</dd>
+          </div>
+          <div>
+            <dt>Network</dt>
+            <dd>Solana (SPL token)</dd>
+          </div>
+          <div>
+            <dt>Mint address</dt>
+            <dd className={launched ? "mono" : undefined}>{!loaded ? "Unknown" : launched ? config.tokenMint : "None yet"}</dd>
+          </div>
+          <div>
+            <dt>Your wallet</dt>
+            <dd className={walletAddress ? "mono" : undefined}>
+              {walletAddress ? `${walletAddress} (${walletName ?? "Solana wallet"})` : "Not connected. Nothing here needs one."}
+            </dd>
+          </div>
+        </dl>
+        {launched && (
+          <div className="button-row">
+            <CopyButton label="Copy address" text={() => config.tokenMint} />
+            <a
+              className="btn-secondary btn-compact"
+              href={`https://explorer.solana.com/address/${encodeURIComponent(config.tokenMint)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View on Solana Explorer
+            </a>
+          </div>
+        )}
+        <section className="article-section">
+          <h2>Ideas, not promises</h2>
+          <p>
+            None of this exists yet and there are no dates. The dictionary, decoder and guides work without any token.
+          </p>
+          <ul className="idea-list">
+            {IDEAS.map((idea) => (
+              <li key={idea.title}>
+                <strong>{idea.title}</strong>
+                <span>{idea.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </section>
   );
