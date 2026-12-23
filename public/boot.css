@@ -1,4 +1,4 @@
-/* Boot screen: the folio mark is traced while the app loads, then the two
+/* Boot screen: the S mark is traced and its page turns while the app loads, then the two
    leaves part. Static file so it styles the first paint under the CSP. */
 #boot { display: none; }
 .js #boot { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; color: #161614; --leaf: #f4efe6; --slash: #0b6f4c; --edge: rgba(22, 22, 20, 0.14); }
