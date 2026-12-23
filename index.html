@@ -2,23 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    />
-    <meta
-      name="description"
-      content="Solicon ($LEX) — Interactive multi-chain crypto slang dictionary (Solana, Bitcoin, Ethereum & L2s, BNB, Hyperliquid, Sui, Cosmos, TON), CT slang decoder, and encyclopedia."
-    />
-    <meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Solicon</title>
+    <meta name="description" content="" />
+    <meta name="theme-color" content="#F4EFE6" />
     <script src="/theme-init.js"></script>
-    <title>Solicon — Solana Dictionary, Slang Decoder &amp; Crypto Encyclopedia</title>
+    <link rel="stylesheet" href="/boot.css" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="boot" role="status">
+      <span class="boot-sr">Loading Solicon</span>
+      <div class="leaf leaf-l"></div>
+      <div class="leaf leaf-r"></div>
+      <svg viewBox="6 6 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path class="page" d="M8.5 9.5C8.5 8.67 9.17 8 10 8H19.5L23.5 12V22.5C23.5 23.33 22.83 24 22 24H10C9.17 24 8.5 23.33 8.5 22.5V9.5Z" />
+        <path class="trace" pathLength="1" d="M8.5 9.5C8.5 8.67 9.17 8 10 8H19.5L23.5 12V22.5C23.5 23.33 22.83 24 22 24H10C9.17 24 8.5 23.33 8.5 22.5V9.5Z" />
+        <path class="slash" pathLength="1" stroke-width="2.2" stroke-linecap="round" d="M12 18.5L20 13.5" />
+      </svg>
+      <p class="boot-slow">Still loading. Check your connection, or <a href="">reload</a>.</p>
+    </div>
+    <div id="root"><!--prerender--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

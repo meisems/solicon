@@ -1,170 +1,107 @@
 import { PUBLIC_DOCS, getDocById } from "../data/publicDocs";
+import { docPath } from "../lib/routes";
+import { Link } from "../lib/router";
 
-interface DocsViewProps {
-  activeDocSlug: string | null;
-  onSelectDoc: (slug: string | null) => void;
+const GROUPS = ["Start Here", "Guides", "Platform"] as const;
+/** Reading order: the same order the hub and the side menu use. */
+const ORDERED = GROUPS.flatMap((g) => PUBLIC_DOCS.filter((d) => d.group === g));
+
+/** `code` spans inside doc text. */
+function Text({ children }: { children: string }) {
+  return <>{children.split("`").map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}</>;
 }
 
-const GROUPS: ("Start Here" | "Guides" | "Platform")[] = [
-  "Start Here",
-  "Guides",
-  "Platform",
-];
-
-export function DocsView({ activeDocSlug, onSelectDoc }: DocsViewProps) {
-  const current = activeDocSlug ? getDocById(activeDocSlug) : undefined;
-
-  if (current) {
-    const idx = PUBLIC_DOCS.findIndex((d) => d.id === current.id);
-    const prev = idx > 0 ? PUBLIC_DOCS[idx - 1] : null;
-    const next = idx < PUBLIC_DOCS.length - 1 ? PUBLIC_DOCS[idx + 1] : null;
-
+export function DocsView({ slug }: { slug: string | null }) {
+  const doc = slug ? getDocById(slug) : undefined;
+  if (!doc) {
     return (
-      <section aria-labelledby="docs-page-title">
-        <div className="subpage-breadcrumb">
-          <button
-            type="button"
-            className="breadcrumb-link"
-            onClick={() => onSelectDoc(null)}
-          >
+      <section aria-labelledby="docs-heading">
+        <header className="page-head">
+          <h1 id="docs-heading" className="page-title" tabIndex={-1}>
             Docs
-          </button>
-          <span aria-hidden="true">/</span>
-          <span>{current.title}</span>
-        </div>
-
-        <div className="docs-layout">
-          <nav className="docs-nav" aria-label="Documentation subpages">
-            {GROUPS.map((group) => (
-              <div key={group} className="docs-nav-group">
-                <p className="docs-nav-group-label">{group}</p>
-                {PUBLIC_DOCS.filter((d) => d.group === group).map((section) => (
-                  <button
-                    key={section.id}
-                    type="button"
-                    className={`docs-nav-btn ${section.id === current.id ? "is-active" : ""}`}
-                    aria-current={section.id === current.id ? "page" : undefined}
-                    onClick={() => {
-                      onSelectDoc(section.id);
-                      window.scrollTo({ top: 0, behavior: "auto" });
-                    }}
-                  >
-                    {section.title}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </nav>
-
-          <article className="docs-article">
-            <p className="kicker" style={{ marginBottom: "0.45rem" }}>
-              <span>{current.group}</span>
-              <span aria-hidden="true">·</span>
-              <span>/docs/{current.id}</span>
-            </p>
-            <h1 id="docs-page-title" className="docs-article-title">
-              {current.title}
-            </h1>
-            <p className="docs-summary">{current.summary}</p>
-            {current.paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-            {current.bullets && (
-              <ul className="docs-bullets">
-                {current.bullets.map((b, i) => (
-                  <li key={i}>{b}</li>
+          </h1>
+          <p className="page-lead">How Solicon works, what it stores, and what it does not do.</p>
+        </header>
+        <div className="folio">
+          {GROUPS.map((group) => (
+            <section key={group} className="contents-group">
+              <h2>{group}</h2>
+              <ul>
+                {PUBLIC_DOCS.filter((d) => d.group === group).map((d) => (
+                  <li key={d.id}>
+                    <Link href={docPath(d.id)} className="contents-row">
+                      <span className="contents-title">{d.title}</span>
+                      <span className="contents-sub">{d.summary}</span>
+                    </Link>
+                  </li>
                 ))}
               </ul>
-            )}
-            {current.codeBlock && (
-              <div className="code-block">
-                <div className="code-block-head">{current.codeBlock.label}</div>
-                <pre>
-                  <code>{current.codeBlock.content}</code>
-                </pre>
-              </div>
-            )}
-
-            <nav className="docs-pager" aria-label="Previous and next documentation pages">
-              {prev ? (
-                <button
-                  type="button"
-                  className="btn-secondary btn-compact"
-                  onClick={() => {
-                    onSelectDoc(prev.id);
-                    window.scrollTo({ top: 0, behavior: "auto" });
-                  }}
-                >
-                  ← {prev.title}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-secondary btn-compact"
-                  onClick={() => onSelectDoc(null)}
-                >
-                  ← All Docs
-                </button>
-              )}
-              {next && (
-                <button
-                  type="button"
-                  className="btn-secondary btn-compact"
-                  onClick={() => {
-                    onSelectDoc(next.id);
-                    window.scrollTo({ top: 0, behavior: "auto" });
-                  }}
-                >
-                  {next.title} →
-                </button>
-              )}
-            </nav>
-          </article>
+            </section>
+          ))}
         </div>
       </section>
     );
   }
 
+  const i = ORDERED.indexOf(doc);
+  const prev = ORDERED[i - 1];
+  const next = ORDERED[i + 1];
   return (
-    <section aria-labelledby="docs-heading">
-      <div className="page-header-compact">
-        <p className="kicker">
-          <span>Public Documentation Hub</span>
-          <span aria-hidden="true">·</span>
-          <span>{PUBLIC_DOCS.length} dedicated subpages</span>
-        </p>
-        <h1 id="docs-heading" className="page-title">
-          Documentation
-        </h1>
-        <p className="page-lead">
-          Each topic lives on its own shareable URL subpage under <code>/docs/&lt;slug&gt;</code>.
-          Built strictly from our public documentation allowlist.
-        </p>
-      </div>
-
-      {GROUPS.map((group) => (
-        <div key={group} className="docs-hub-group">
-          <h2 className="docs-hub-group-title">{group}</h2>
-          <div className="docs-hub-grid">
-            {PUBLIC_DOCS.filter((d) => d.group === group).map((doc) => (
-              <button
-                key={doc.id}
-                type="button"
-                className="docs-hub-card"
-                onClick={() => {
-                  onSelectDoc(doc.id);
-                  window.scrollTo({ top: 0, behavior: "auto" });
-                }}
-              >
-                <span className="docs-hub-route">/docs/{doc.id}</span>
-                <h3 className="docs-hub-title">{doc.title}</h3>
-                <p className="docs-hub-summary">{doc.summary}</p>
-                <span className="docs-hub-cta">Open subpage →</span>
-              </button>
-            ))}
-          </div>
+    <div className="article-layout">
+      <aside className="article-toc">
+        <Link href="/docs" className="text-link">
+          ← All docs
+        </Link>
+        <nav aria-label="Docs">
+          {GROUPS.map((group) => (
+            <div key={group}>
+              <p className="toc-heading">{group}</p>
+              <ul>
+                {PUBLIC_DOCS.filter((d) => d.group === group).map((d) => (
+                  <li key={d.id}>
+                    <Link href={docPath(d.id)} aria-current={d === doc ? "page" : undefined}>
+                      {d.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </aside>
+      <article className="folio article-body" aria-labelledby="doc-title">
+        <header>
+          <h1 id="doc-title" className="page-title" tabIndex={-1}>
+            {doc.title}
+          </h1>
+          <p className="page-lead">{doc.summary}</p>
+        </header>
+        <div className="article-section">
+          {doc.paragraphs.map((p) => (
+            <p key={p}>
+              <Text>{p}</Text>
+            </p>
+          ))}
+          {doc.bullets && (
+            <ul>
+              {doc.bullets.map((b) => (
+                <li key={b}>
+                  <Text>{b}</Text>
+                </li>
+              ))}
+            </ul>
+          )}
+          {doc.codeBlock && (
+            <pre className="code-block" tabIndex={0} aria-label={doc.codeBlock.label}>
+              <code>{doc.codeBlock.content}</code>
+            </pre>
+          )}
         </div>
-      ))}
-    </section>
+        <nav className="folio-pager" aria-label="More docs">
+          {prev ? <Link href={docPath(prev.id)}>← {prev.title}</Link> : <span />}
+          {next && <Link href={docPath(next.id)}>{next.title} →</Link>}
+        </nav>
+      </article>
+    </div>
   );
 }

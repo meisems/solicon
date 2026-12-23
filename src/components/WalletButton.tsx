@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   discoverSolanaWallets,
+  onWalletRegistered,
   truncateAddress,
   type DetectedSolanaWallet,
 } from "../lib/wallet";
@@ -27,20 +28,26 @@ export function WalletButton({
 
   useEffect(() => {
     if (!open) return;
-    setWallets(discoverSolanaWallets());
+    const refresh = () => setWallets(discoverSolanaWallets());
+    refresh();
+    const stopListening = onWalletRegistered(refresh);
     const onDocClick = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      e.stopPropagation(); // Close this, not the menu around it.
+      setOpen(false);
+      wrapRef.current?.querySelector("button")?.focus();
     };
     document.addEventListener("mousedown", onDocClick);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
+      stopListening();
       document.removeEventListener("mousedown", onDocClick);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 
@@ -80,7 +87,7 @@ export function WalletButton({
         onClick={() => setOpen((v) => !v)}
       >
         <span className="wallet-dot" aria-hidden="true" />
-        {address ? truncateAddress(address) : "Wallet"}
+        {address ? truncateAddress(address) : "Connect wallet"}
       </button>
 
       {open && (
@@ -90,7 +97,7 @@ export function WalletButton({
               <p className="wallet-popover-title">Connected · {walletName || "Solana"}</p>
               <p className="wallet-address-full">{address}</p>
               <p className="wallet-popover-note" style={{ marginBottom: "0.7rem" }}>
-                Display-only connection in v1. Solicon never requests signatures or private keys.
+                Shown on this device only. Solicon never asks you to sign anything.
               </p>
               <button type="button" className="btn-secondary btn-compact" onClick={handleDisconnect}>
                 Disconnect
@@ -98,7 +105,7 @@ export function WalletButton({
             </>
           ) : (
             <>
-              <p className="wallet-popover-title">Solana Wallet Standard</p>
+              <p className="wallet-popover-title">Choose a Solana wallet</p>
               {wallets.length > 0 ? (
                 <div className="wallet-list">
                   {wallets.map((w) => (
@@ -116,9 +123,7 @@ export function WalletButton({
                 </div>
               ) : (
                 <p className="wallet-popover-note">
-                  No Solana wallet extension detected in this browser. Install Phantom, Solflare, or
-                  Backpack to connect — or continue browsing Dictionary, Encyclopedia, and Decoder
-                  without a wallet.
+                  No Solana wallet found in this browser. You do not need one: everything here works without it.
                 </p>
               )}
               {error && <p className="wallet-error">{error}</p>}

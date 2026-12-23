@@ -1,192 +1,193 @@
 import { useMemo, useState } from "react";
-import { SAMPLE_TWEETS, decodeSlangText } from "../lib/decoder";
+import { GLOSSES } from "../data/glosses";
+import { SAMPLE_TWEETS, decodeSlangText, toGlossedText } from "../lib/decoder";
+import { termPath } from "../lib/routes";
+import { Link } from "../lib/router";
+import { CopyButton } from "./CopyButton";
+import { DecodedText, TOKEN_LABELS, type ReadingMode } from "./DecodedText";
 
-interface DecoderViewProps {
-  onOpenTerm: (slug: string) => void;
-  onRequestSubmitTerm: () => void;
-}
+// Kept in memory only, so opening an entry and coming back does not lose the text.
+let savedText = SAMPLE_TWEETS[0].text;
+export const setDecoderText = (text: string) => {
+  savedText = text;
+};
 
-export function DecoderView({ onOpenTerm, onRequestSubmitTerm }: DecoderViewProps) {
-  const [input, setInput] = useState(SAMPLE_TWEETS[0].text);
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+export function DecoderView({ onSubmit }: { onSubmit: () => void }) {
+  const [input, setInputState] = useState(savedText);
+  const [mode, setMode] = useState<ReadingMode>("gloss");
+  const [picked, setPicked] = useState<string | null>(null);
 
-  const decoded = useMemo(() => decodeSlangText(input), [input]);
+  const setInput = (text: string) => {
+    savedText = text;
+    setInputState(text);
+    setPicked(null);
+  };
 
-  const activeEntry = useMemo(() => {
-    if (!selectedSlug) return decoded.uniqueEntries[0] ?? null;
-    return (
-      decoded.uniqueEntries.find((e) => e.slug === selectedSlug) ??
-      decoded.uniqueEntries[0] ??
-      null
-    );
-  }, [selectedSlug, decoded.uniqueEntries]);
+  const result = useMemo(() => decodeSlangText(input), [input]);
+  const { uniqueEntries, ambiguousSlugs, tokens } = result;
+  const active = uniqueEntries.find((e) => e.slug === picked) ?? uniqueEntries[0];
+  const cautions = uniqueEntries.filter((e) => e.signal === "caution");
+  const addresses = tokens.filter((t) => t.kind.endsWith("address"));
+  const links = tokens.filter((t) => t.kind === "link");
+  const tickers = tokens.filter((t) => t.kind === "ticker");
+  const hasChecks = cautions.length + tokens.length > 0;
 
   return (
     <section aria-labelledby="decoder-heading">
-      <div className="edition-hero" style={{ gridTemplateColumns: "1fr" }}>
-        <div>
-          <p className="kicker">
-            <span>Live Utility · Client-Side Only</span>
-            <span aria-hidden="true">·</span>
-            <span>Zero text sent to servers</span>
-          </p>
-          <h1 id="decoder-heading" className="page-title">
-            Slang Decoder
-          </h1>
-          <p className="page-lead">
-            Paste any Crypto Twitter post, Telegram message, or launchpad alert below. Every
-            recognized Solana term is highlighted in place — click, tap, or focus any phrase to
-            inspect its plain-English meaning.
-          </p>
-        </div>
-      </div>
+      <header className="page-head">
+        <h1 id="decoder-heading" className="page-title" tabIndex={-1}>
+          Slang decoder
+        </h1>
+        <p className="page-lead">
+          Paste a post, chat message or launch alert and read it in plain English. It runs in your
+          browser; the text is never sent anywhere.
+        </p>
+      </header>
 
       <div className="decoder-grid">
-        <div className="panel">
-          <div className="panel-label">
-            <label htmlFor="decoder-input">Input text</label>
-            <button
-              type="button"
-              className="btn-ghost btn-compact"
-              onClick={() => {
-                setInput("");
-                setSelectedSlug(null);
-              }}
-            >
-              Clear
-            </button>
-          </div>
-          <textarea
-            id="decoder-input"
-            className="decoder-textarea"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Paste a CT tweet or Solana slang sentence here…"
-          />
-
-          <div className="sample-row" role="group" aria-label="Try a sample CT tweet">
-            {SAMPLE_TWEETS.map((sample) => (
-              <button
-                key={sample.id}
-                type="button"
-                className="pill-btn"
-                onClick={() => {
-                  setInput(sample.text);
-                  setSelectedSlug(null);
-                }}
-              >
-                Sample: {sample.label}
+        <div className="stack">
+          <div className="panel">
+            <div className="panel-head">
+              <label htmlFor="decoder-input" className="panel-title">
+                Your text
+              </label>
+              <button type="button" className="btn-ghost btn-compact" disabled={!input} onClick={() => setInput("")}>
+                Clear
               </button>
-            ))}
+            </div>
+            <textarea
+              id="decoder-input"
+              className="decoder-textarea"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Paste a post here"
+            />
+            <div className="chip-row" role="group" aria-label="Load an example">
+              <span className="chip-row-label">Examples</span>
+              {SAMPLE_TWEETS.map((sample) => (
+                <button
+                  key={sample.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={input === sample.text}
+                  onClick={() => setInput(sample.text)}
+                >
+                  {sample.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="panel-label" style={{ marginTop: "1.25rem", marginBottom: "0.45rem" }}>
-            <span>Annotated transcript</span>
-          </div>
-          <div className="decoder-transcript" aria-live="polite">
-            {decoded.segments.length === 0 ? (
-              <span style={{ color: "var(--ink-muted)" }}>
-                Enter text above or pick a sample tweet to decode slang instantly.
-              </span>
+          <div className="panel">
+            <div className="panel-head">
+              <h2 className="panel-title">Reading</h2>
+              <div className="segmented" role="group" aria-label="How to show the reading">
+                <button type="button" aria-pressed={mode === "gloss"} onClick={() => setMode("gloss")}>
+                  Word by word
+                </button>
+                <button type="button" aria-pressed={mode === "marked"} onClick={() => setMode("marked")}>
+                  Highlights
+                </button>
+              </div>
+            </div>
+            {input.trim() ? (
+              <DecodedText result={result} mode={mode} selectedSlug={active?.slug ?? null} onPick={setPicked} />
             ) : (
-              decoded.segments.map((seg, idx) => {
-                if (seg.type === "text" || !seg.entry) {
-                  return <span key={idx}>{seg.value}</span>;
-                }
-                const entry = seg.entry;
-                const isSelected = activeEntry?.slug === entry.slug;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={`slang-mark ${isSelected ? "is-selected" : ""}`}
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedSlug(entry.slug)}
-                    onFocus={() => setSelectedSlug(entry.slug)}
-                  >
-                    {seg.value}
-                  </button>
-                );
-              })
+              <p className="muted">Paste some text above, or load an example.</p>
+            )}
+            {active && (
+              <div className="pick-card" aria-live="polite">
+                <p className="pick-head">
+                  <strong>{active.term}</strong>
+                  <span className="ipa">{active.phonetic}</span>
+                </p>
+                <p>{active.definition}</p>
+                {ambiguousSlugs.has(active.slug) && (
+                  <p className="muted">This is also an everyday English word, so check that the slang meaning fits.</p>
+                )}
+                <Link className="text-link" href={termPath(active.slug)}>
+                  Full entry →
+                </Link>
+              </div>
+            )}
+            {uniqueEntries.length > 0 && (
+              <div className="panel-foot">
+                <CopyButton label="Copy with glosses" text={() => toGlossedText(result)} />
+              </div>
             )}
           </div>
         </div>
 
-        <div className="panel">
-          <div className="decoder-stats">
-            <span>
-              Matched mentions: <strong>{decoded.totalMatches}</strong>
-            </span>
-            <span>
-              Unique terms: <strong>{decoded.uniqueEntries.length}</strong>
-            </span>
-          </div>
-
-          {decoded.uniqueEntries.length === 0 ? (
-            <div className="empty-state" style={{ padding: "1.4rem 1rem" }}>
-              <p style={{ marginTop: 0 }}>
-                No recognized Solana or crypto slang detected in this snippet yet.
-              </p>
-              <button type="button" className="btn-primary btn-compact" onClick={onRequestSubmitTerm}>
-                Submit missing slang
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="gloss-list">
-                {decoded.uniqueEntries.map((entry) => {
-                  const selected = activeEntry?.slug === entry.slug;
-                  return (
-                    <div
-                      key={entry.slug}
-                      className={`gloss-item ${selected ? "is-selected" : ""}`}
-                    >
-                      <div className="gloss-head">
-                        <span className="gloss-term">{entry.term}</span>
-                        <span className="entry-phonetic" style={{ marginTop: 0 }}>
-                          <span className="chain-tag">{entry.chain}</span>
-                          <span className="ipa">{entry.phonetic}</span>
-                        </span>
-                      </div>
-                      <p className="gloss-def">{entry.definition}</p>
-                      <button
-                        type="button"
-                        className="link-btn"
-                        style={{ minHeight: "30px", marginTop: "0.25rem" }}
-                        onClick={() => onOpenTerm(entry.slug)}
-                      >
-                        Full dictionary entry →
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div
-                style={{
-                  marginTop: "1.1rem",
-                  paddingTop: "0.9rem",
-                  borderTop: "1px solid var(--border)",
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "0.6rem",
-                }}
-              >
-                <span style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
-                  Spot a term we missed?
-                </span>
-                <button
-                  type="button"
-                  className="btn-secondary btn-compact"
-                  onClick={onRequestSubmitTerm}
-                >
-                  Submit missing slang
-                </button>
-              </div>
-            </>
+        <div className="stack">
+          {hasChecks && (
+            <section className="panel check-panel" aria-labelledby="checks-heading">
+              <h2 id="checks-heading" className="panel-title">
+                Worth checking
+              </h2>
+              <ul>
+                {addresses.length > 0 && (
+                  <li>
+                    <strong>
+                      {addresses.length === 1 ? `A ${TOKEN_LABELS[addresses[0].kind]}` : `${addresses.length} addresses`}
+                    </strong>{" "}
+                    in the text. Compare every character with one from the project's own site.
+                  </li>
+                )}
+                {links.length > 0 && (
+                  <li>
+                    <strong>{links.length === 1 ? "A link" : `${links.length} links`}.</strong> Claim and mint links in
+                    posts are the most common way wallets get drained.
+                  </li>
+                )}
+                {tickers.length > 0 && (
+                  <li>
+                    <strong>{Array.from(new Set(tickers.map((t) => t.value))).join(", ")}</strong> — tickers are not
+                    unique. Anyone can copy one.
+                  </li>
+                )}
+                {cautions.length > 0 && (
+                  <li>
+                    <strong>Risk vocabulary:</strong>{" "}
+                    {cautions.map((e, i) => (
+                      <span key={e.slug}>
+                        {i > 0 && ", "}
+                        <Link href={termPath(e.slug)}>{e.term}</Link>
+                      </span>
+                    ))}
+                    .
+                  </li>
+                )}
+              </ul>
+              <p className="muted">These are reading notes, not a verdict on whether the post is safe.</p>
+            </section>
           )}
+
+          <section className="panel" aria-labelledby="terms-heading">
+            <h2 id="terms-heading" className="panel-title">
+              {uniqueEntries.length === 0
+                ? "No slang found"
+                : `${uniqueEntries.length} ${uniqueEntries.length === 1 ? "term" : "terms"} in this text`}
+            </h2>
+            {uniqueEntries.length > 0 && (
+              <ul className="term-rows">
+                {uniqueEntries.map((entry) => (
+                  <li key={entry.slug}>
+                    <Link href={termPath(entry.slug)} className="term-row">
+                      <span className="term-row-word">{entry.term}</span>
+                      <span className="term-row-gloss">{GLOSSES[entry.slug]}</span>
+                      {ambiguousSlugs.has(entry.slug) && <span className="possible-tag">possible</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="muted panel-foot">
+              Missing a word?{" "}
+              <button type="button" className="text-link" onClick={onSubmit}>
+                Suggest it
+              </button>
+            </p>
+          </section>
         </div>
       </div>
     </section>

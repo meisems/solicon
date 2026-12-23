@@ -1,0 +1,30 @@
+/* Boot screen: the folio mark is traced while the app loads, then the two
+   leaves part. Static file so it styles the first paint under the CSP. */
+#boot { display: none; }
+.js #boot { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; color: #161614; --leaf: #f4efe6; --slash: #0b6f4c; --edge: rgba(22, 22, 20, 0.14); }
+.js[data-theme="dark"] #boot { color: #eceae2; --leaf: #0b0d10; --slash: #14f195; --edge: rgba(236, 234, 226, 0.14); }
+#boot .leaf { position: absolute; top: 0; bottom: 0; width: 50.2%; background: var(--leaf); transition: transform 0.42s 0.14s cubic-bezier(0.76, 0, 0.24, 1); }
+#boot .leaf-l { left: 0; border-right: 1px solid var(--edge); }
+#boot .leaf-r { right: 0; border-left: 1px solid var(--edge); }
+#boot svg { position: relative; width: 84px; height: 84px; overflow: visible; transition: opacity 0.16s 0.1s; }
+#boot .page { opacity: 0.14; }
+#boot .trace { stroke-dasharray: 0.22 0.78; animation: boot-trace 1.4s linear infinite; }
+#boot .slash { stroke: var(--slash); stroke-dasharray: 1; animation: boot-slash 1.4s cubic-bezier(0.7, 0, 0.3, 1) infinite; }
+#boot .boot-slow { position: absolute; bottom: max(32px, env(safe-area-inset-bottom)); margin: 0; padding: 0 16px; font: 14px/1.5 system-ui, sans-serif; text-align: center; visibility: hidden; animation: boot-slow 0s 8s forwards; }
+#boot .boot-slow a { color: inherit; text-decoration: underline; }
+#boot .boot-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#boot.boot-done { pointer-events: none; }
+#boot.boot-done .page { opacity: 1; }
+#boot.boot-done .trace, #boot.boot-done .slash { animation: none; stroke-dasharray: none; }
+#boot.boot-done svg { opacity: 0; }
+#boot.boot-done .boot-slow { display: none; }
+#boot.boot-done .leaf-l { transform: translateX(-101%); }
+#boot.boot-done .leaf-r { transform: translateX(101%); }
+@keyframes boot-trace { to { stroke-dashoffset: -1; } }
+@keyframes boot-slash { 0% { stroke-dashoffset: 1; } 45%, 70% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes boot-slow { to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) {
+  #boot .page { opacity: 1; }
+  #boot .trace { display: none; }
+  #boot .slash { animation: none; }
+}

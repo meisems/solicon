@@ -1,3 +1,4 @@
+import { EVERYDAY_ENTRIES } from "./lexicon-everyday";
 import { MULTICHAIN_ENTRIES } from "./lexicon-multichain";
 
 export type ChainScope =
@@ -24,6 +25,7 @@ export const LEXICON_CHAINS: ChainScope[] = [
 ];
 
 export type LexiconCategory =
+  | "Protocol"
   | "Solana Native"
   | "Memecoins"
   | "DeFi"
@@ -31,7 +33,7 @@ export type LexiconCategory =
   | "Trading"
   | "Security & Risk";
 
-export type LexiconSignal = "neutral" | "caution" | "solana-core";
+export type LexiconSignal = "neutral" | "caution" | "core" | "solana-core";
 
 export interface LexiconEntry {
   slug: string;
@@ -50,6 +52,7 @@ export interface LexiconEntry {
 }
 
 export const LEXICON_CATEGORIES: LexiconCategory[] = [
+  "Protocol",
   "Solana Native",
   "Memecoins",
   "DeFi",
@@ -91,7 +94,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     chainContext:
       "Unlike Ethereum's global gas market, Solana localizes fee pressure around hot writable accounts (like a trending token pool). Priority fees bid specifically for that compute queue.",
     example: "Base fee is basically zero, but set a priority fee or your swap will expire.",
-    etymology: "Introduced with Solana's Compute Budget program to replace pure first-come-first-served ordering.",
+    etymology: "Paid through Solana's Compute Budget program, which lets a transaction set a price per compute unit.",
     related: ["jito-tip", "cooked-rpc", "tx-landed", "slot"],
   },
   {
@@ -120,10 +123,8 @@ const BASE_ENTRIES: LexiconEntry[] = [
     category: "Solana Native",
     chain: "Solana",
     signal: "solana-core",
-    definition:
-      "A brief time window (~400 milliseconds on Solana) during which a designated leader validator may produce a block.",
-    chainContext:
-      "Not every slot results in a confirmed block (skipped slots occur). Transaction blockhashes expire roughly 150 slots after creation (~60–90 seconds).",
+    definition: "A brief time window during which one designated leader validator may produce a block. Solana slots now average a little over 200 milliseconds.",
+    chainContext: "Slots were long quoted as ~400 ms; staged reductions through October 2026 roughly halved that. Not every slot yields a block (skipped slots happen), and a transaction's blockhash expires after about 150 blocks — around 30 seconds at today's pace.",
     example: "My swap landed in the very next slot after the bonding curve migrated.",
     etymology: "Derived from Solana's Proof of History time-slicing schedule.",
     related: ["epoch", "validator", "tx-landed", "priority-fee"],
@@ -137,10 +138,8 @@ const BASE_ENTRIES: LexiconEntry[] = [
     category: "Solana Native",
     chain: "Solana",
     signal: "solana-core",
-    definition:
-      "A Solana network cycle consisting of 432,000 slots (roughly 2 to 3 days) at the end of which staking rewards distribute and stake activations settle.",
-    chainContext:
-      "When you stake or unstake native SOL, the change only finishes at the epoch boundary. Liquid staking tokens (LSTs) bypass that wait by remaining tradable.",
+    definition: "A Solana network cycle of 432,000 slots, at the end of which staking rewards are paid and stake changes take effect. At current slot times that is a little over one day.",
+    chainContext: "Older guides say 2–3 days, which was true when slots took ~400 ms. Staking or unstaking native SOL still only completes at an epoch boundary; liquid staking tokens (LSTs) avoid the wait by staying tradable.",
     example: "Unstaking native SOL takes until the epoch flips, so I swapped through an LST.",
     etymology: "Borrowed from consensus-protocol terminology meaning a fixed committee or reward period.",
     related: ["slot", "validator", "lst"],
@@ -176,7 +175,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     chainContext:
       "LSTs let holders earn staking yield while deploying the token as collateral or liquidity in DeFi, without waiting for an epoch cooldown to exit.",
     example: "Holding an LST instead of idle SOL so it earns while sitting in DeFi.",
-    etymology: "Standardized across Proof-of-Stake ecosystems; exploded on Solana via pool-delegated stake programs.",
+    etymology: "Generic Proof-of-Stake term; on Solana, LSTs are issued by stake pools that spread deposits across many validators.",
     related: ["epoch", "validator", "yield", "spl"],
   },
   {
@@ -199,16 +198,14 @@ const BASE_ENTRIES: LexiconEntry[] = [
   {
     slug: "validator",
     term: "validator",
-    aliases: ["validators", "leader"],
+    aliases: ["validators", "slot leader"],
     phonetic: "/ˈvæl.ɪ.deɪ.tər/",
     partOfSpeech: "noun",
     category: "Solana Native",
     chain: "Solana",
     signal: "solana-core",
-    definition:
-      "A high-performance node that verifies transactions, votes on blocks, and takes scheduled turns as leader to produce slots on Solana.",
-    chainContext:
-      "Validators earn inflation rewards via delegated stake plus transaction fees and optional MEV tips when running compatible clients.",
+    definition: "A node that verifies transactions, votes on blocks, and takes scheduled turns as leader to produce blocks.",
+    chainContext: "On Solana, validators earn inflation rewards on delegated stake plus transaction fees and optional MEV tips. Since the Alpenglow upgrade in October 2026 each also pays a fixed admission fee every epoch instead of paying for on-chain vote transactions.",
     example: "Check the validator's commission and uptime before delegating your stake.",
     etymology: "Standard Proof-of-Stake network participant role.",
     related: ["epoch", "slot", "lst", "jito-tip"],
@@ -224,8 +221,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     signal: "solana-core",
     definition:
       "The refundable SOL deposit locked in a Solana account to keep its data stored on-chain (commonly called rent-exemption).",
-    chainContext:
-      "Every new SPL token you touch creates an Associated Token Account requiring ~0.002039 SOL in rent. Closing empty token accounts returns that SOL to your wallet.",
+    chainContext: "Each new token you hold needs its own token account, and each account locks a deposit. That deposit was ~0.002 SOL for years; network rent cuts in late 2026 brought it to about 0.00075 SOL (checked December 2026). Closing an empty account returns whatever it holds.",
     example: "Burned my dusty meme bags and closed the empty ATAs to reclaim rent.",
     etymology: "Solana runtime terminology for state-storage economics.",
     related: ["ata", "spl"],
@@ -233,7 +229,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
   {
     slug: "tx-landed",
     term: "tx landed",
-    aliases: ["landed", "dropped tx"],
+    aliases: ["dropped tx", "transaction landed"],
     phonetic: "/tiː.ɛks ˈlæn.dɪd/",
     partOfSpeech: "phrase",
     category: "Solana Native",
@@ -292,8 +288,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     signal: "solana-core",
     definition:
       "Associated Token Account — the deterministic sub-account derived from your wallet address and a specific SPL token mint that actually holds your token balance.",
-    chainContext:
-      "Receiving a token for the first time initializes an ATA funded with a small refundable SOL rent deposit. Sending back empty ATAs doesn't cost you rent if you close them.",
+    chainContext: "Receiving a token for the first time creates an ATA, funded by a small refundable SOL rent deposit. Selling the whole balance leaves the empty account open; closing it is what returns the deposit.",
     example: "That extra 0.002 SOL fee on your first buy is just initializing the ATA.",
     etymology: "Solana Program Library naming convention for deterministic token accounts.",
     related: ["spl", "rent"],
@@ -308,13 +303,12 @@ const BASE_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "noun",
     category: "Memecoins",
     chain: "Multi-Chain",
-    signal: "neutral",
+    signal: "caution",
     definition:
       "A short-term trader who panic-sells or takes tiny profits immediately at the slightest dip or early green candle.",
-    chainContext:
-      "Commonly heard in Solana launchpad chats when early bonding-curve buyers sell 2%–15% moves and suppress momentum.",
+    chainContext: "You will see it constantly in launchpad chats for early bonding-curve sellers. Because of its overlap with an ethnic slur, many people avoid it: 'paper hands' says the same thing without the baggage.",
     example: "Early jeets dumped for a 1.2x right before it ripped to 10M.",
-    etymology: "Meme slang popularized on Crypto Twitter during the 2023–2024 memecoin cycles.",
+    etymology: "Disputed. It spread from 4chan's /biz/ board in the early 2020s; some traders back-form it as 'Just Early Exit Trader', but many link it to 'pajeet', an ethnic slur aimed at Indians.",
     related: ["paper-hands", "diamond-hands", "bonding-curve", "runner"],
   },
   {
@@ -405,7 +399,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
   {
     slug: "kol",
     term: "KOL",
-    aliases: ["kols", "caller"],
+    aliases: ["kols", "key opinion leader"],
     phonetic: "/ˌkeɪ.oʊˈɛl/",
     partOfSpeech: "acronym",
     category: "Memecoins",
@@ -510,9 +504,9 @@ const BASE_ENTRIES: LexiconEntry[] = [
     aliases: ["contract address", "mint address"],
     phonetic: "/ˌsiːˈeɪ/",
     partOfSpeech: "acronym",
-    category: "Memecoins",
+    category: "Trading",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Contract Address — on Solana, the unique base58 token mint address used to verify you are trading the real token and not a spoofed ticker.",
     chainContext:
@@ -527,7 +521,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     aliases: ["profile picture", "pfps"],
     phonetic: "/ˌpiː.ɛfˈpiː/",
     partOfSpeech: "acronym",
-    category: "Memecoins",
+    category: "CT Culture",
     chain: "Multi-Chain",
     signal: "neutral",
     definition:
@@ -548,7 +542,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Liquidity Pool (or Liquidity Provider) — a pair of tokens locked in an AMM smart contract so traders can swap seamlessly without a centralized order book.",
     chainContext:
@@ -582,7 +576,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Maximal Extractable Value — profit earned by reordering, inserting, or censoring transactions inside a block.",
     chainContext:
@@ -650,7 +644,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Total Value Locked — the aggregate USD value of assets currently deposited inside a DeFi protocol's smart contracts.",
     chainContext:
@@ -667,7 +661,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "DeFi",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Fully Diluted Valuation — a token's current price multiplied by its entire maximum/total supply, including locked or unvested tokens.",
     chainContext:
@@ -696,7 +690,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
   {
     slug: "airdrop",
     term: "airdrop",
-    aliases: ["airdrops", "dropped"],
+    aliases: ["airdrops", "airdropped"],
     phonetic: "/ˈɛər.drɒp/",
     partOfSpeech: "noun",
     category: "DeFi",
@@ -724,7 +718,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     chainContext:
       "Protocols run graph-clustering 'sybil filters' to disqualify wallets funded from a single source executing identical scripted actions.",
     example: "Got flagged by the sybil filter for splitting SOL across forty wallets.",
-    etymology: "Named after John R. Douceur's 2002 paper on peer-to-peer identity spoofing.",
+    etymology: "From John R. Douceur's 2002 paper 'The Sybil Attack', named after the 1973 book *Sybil* about a woman described as having multiple personalities.",
     related: ["airdrop", "farm", "bundled"],
   },
   {
@@ -766,14 +760,13 @@ const BASE_ENTRIES: LexiconEntry[] = [
   {
     slug: "gm",
     term: "gm",
-    aliases: ["good morning", "gn"],
+    aliases: ["good morning"],
     phonetic: "/ˌdʒiːˈɛm/",
     partOfSpeech: "interjection",
     category: "CT Culture",
     chain: "Multi-Chain",
     signal: "neutral",
-    definition:
-      "Friendly daily greeting meaning 'good morning' (paired with 'gn' at night), used to signal presence and camaraderie across Crypto Twitter.",
+    definition: "'Good morning' — a friendly greeting used at any hour to signal presence and camaraderie across Crypto Twitter.",
     chainContext:
       "Because crypto trades 24/7 globally, it's always 'gm' in someone's timezone — often replied to in mass threads.",
     example: "gm to everyone surviving the charts on four hours of sleep.",
@@ -953,7 +946,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
   {
     slug: "touch-grass",
     term: "touch grass",
-    aliases: ["log off"],
+    aliases: ["go touch grass"],
     phonetic: "/tʌtʃ ɡrɑːs/",
     partOfSpeech: "phrase",
     category: "CT Culture",
@@ -1026,7 +1019,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     partOfSpeech: "acronym",
     category: "CT Culture",
     chain: "Multi-Chain",
-    signal: "solana-core",
+    signal: "core",
     definition:
       "Do Your Own Research — reminder to verify tokenomics, authorities, liquidity, and code independently before risking capital.",
     chainContext:
@@ -1142,7 +1135,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
   {
     slug: "diamond-hands",
     term: "diamond hands",
-    aliases: ["diamond hand", "hodl"],
+    aliases: ["diamond hand", "diamond handed"],
     phonetic: "/ˈdaɪə.mənd hændz/",
     partOfSpeech: "phrase",
     category: "Trading",
@@ -1264,7 +1257,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     aliases: ["we're cooked", "im cooked"],
     phonetic: "/kʊkt/",
     partOfSpeech: "adjective",
-    category: "Trading",
+    category: "CT Culture",
     chain: "Multi-Chain",
     signal: "caution",
     definition:
@@ -1376,7 +1369,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     chainContext:
       "No legitimate support agent, website, or airdrop claim ever needs your seed phrase. Store backups offline — never in cloud notes or screenshots.",
     example: "If someone asks for your seed phrase to 'verify your wallet', close the tab.",
-    etymology: "Standardized by BIP-39 hierarchical deterministic wallet recovery.",
+    etymology: "The 12–24 word format was standardized for Bitcoin wallets by BIP-39 in 2013 and then adopted almost everywhere.",
     related: ["drainer", "ngmi"],
   },
   {
@@ -1385,7 +1378,7 @@ const BASE_ENTRIES: LexiconEntry[] = [
     aliases: ["fudding", "fudder"],
     phonetic: "/fʌd/",
     partOfSpeech: "acronym",
-    category: "Security & Risk",
+    category: "CT Culture",
     chain: "Multi-Chain",
     signal: "neutral",
     definition:
@@ -1449,32 +1442,55 @@ const BASE_ENTRIES: LexiconEntry[] = [
   },
 ];
 
-const _seen = new Set<string>();
-export const LEXICON_ENTRIES: LexiconEntry[] = [...BASE_ENTRIES, ...MULTICHAIN_ENTRIES].filter((entry) => {
-  if (_seen.has(entry.slug)) return false;
-  _seen.add(entry.slug);
-  return true;
-});
+export const LEXICON_ENTRIES: LexiconEntry[] = [
+  ...BASE_ENTRIES,
+  ...MULTICHAIN_ENTRIES,
+  ...EVERYDAY_ENTRIES,
+];
+
+const BY_SLUG = new Map(LEXICON_ENTRIES.map((entry) => [entry.slug, entry]));
+
+/** Dictionary order: case-insensitive A–Z. */
+export const ALPHABETICAL_ENTRIES: LexiconEntry[] = [...LEXICON_ENTRIES].sort((a, b) =>
+  a.term.localeCompare(b.term, "en", { sensitivity: "base" }),
+);
+
+export const SIGNAL_LABELS: Record<LexiconSignal, string> = {
+  "solana-core": "Solana core",
+  core: "Core concept",
+  caution: "Caution",
+  neutral: "Slang",
+};
 
 export function getEntryBySlug(slug: string): LexiconEntry | undefined {
-  return LEXICON_ENTRIES.find((entry) => entry.slug === slug);
+  return BY_SLUG.get(slug);
+}
+
+/** The entries before and after this one in dictionary order. */
+export function getNeighbours(slug: string) {
+  const i = ALPHABETICAL_ENTRIES.findIndex((entry) => entry.slug === slug);
+  return {
+    prev: i > 0 ? ALPHABETICAL_ENTRIES[i - 1] : undefined,
+    next: i >= 0 ? ALPHABETICAL_ENTRIES[i + 1] : undefined,
+  };
 }
 
 /** Deterministic daily selection using the UTC YYYY-MM-DD date string. */
 export function getWordOfTheDay(utcDateString: string): LexiconEntry {
+  // Never put a contested term on the front page.
+  const pool = LEXICON_ENTRIES.filter((entry) => entry.slug !== "jeet");
   let hash = 2166136261;
   for (let i = 0; i < utcDateString.length; i++) {
     hash ^= utcDateString.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
-  const index = Math.abs(hash) % LEXICON_ENTRIES.length;
-  return LEXICON_ENTRIES[index];
+  return pool[(hash >>> 0) % pool.length];
+}
+
+export function firstLetter(entry: LexiconEntry): string {
+  return entry.term[0].toUpperCase();
 }
 
 export function getAlphabetLetters(): string[] {
-  const letters = new Set<string>();
-  for (const entry of LEXICON_ENTRIES) {
-    letters.add(entry.term[0].toUpperCase());
-  }
-  return Array.from(letters).sort();
+  return Array.from(new Set(ALPHABETICAL_ENTRIES.map(firstLetter)));
 }

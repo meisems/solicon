@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 type Theme = "light" | "dark";
 
@@ -11,6 +11,9 @@ function getCurrentTheme(): Theme {
 
 function applyTheme(next: Theme) {
   document.documentElement.dataset.theme = next;
+  document
+    .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    ?.setAttribute("content", next === "dark" ? "#0B0D10" : "#F4EFE6");
   try {
     window.localStorage.setItem(STORAGE_KEY, next);
   } catch {
@@ -20,10 +23,6 @@ function applyTheme(next: Theme) {
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(() => getCurrentTheme());
-
-  useEffect(() => {
-    setTheme(getCurrentTheme());
-  }, []);
 
   const toggle = useCallback(() => {
     const next: Theme = theme === "dark" ? "light" : "dark";
@@ -62,11 +61,10 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={
         isDark
-          ? "Switch to Archival Folio light theme"
-          : "Switch to Obsidian Terminal dark theme"
+          ? "Switch to the light Folio theme"
+          : "Switch to the dark Obsidian theme"
       }
-      aria-pressed={isDark}
-      title={isDark ? "Folio light theme" : "Obsidian dark theme"}
+      title={isDark ? "Light theme" : "Dark theme"}
     >
       <span className="folio-switch-track" aria-hidden="true">
         <span className="folio-switch-thumb">
