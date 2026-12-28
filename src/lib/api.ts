@@ -4,6 +4,7 @@ export interface AppConfig {
   tokenMint: string;
   tokenLaunched: boolean;
   approvalThreshold: number;
+  holderVoteWeight: number;
   hasDatabase: boolean;
 }
 
@@ -47,6 +48,7 @@ export interface SubmissionsPayload {
   pending: SubmissionRecord[];
   approved: SubmissionRecord[];
   threshold: number;
+  holderVoteWeight: number;
   storageMode: "d1" | "seed-only";
 }
 
@@ -55,7 +57,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   tokenSymbol: "$SOLICON",
   tokenMint: "",
   tokenLaunched: false,
-  approvalThreshold: 5,
+  approvalThreshold: 15,
+  holderVoteWeight: 3,
   hasDatabase: false,
 };
 
@@ -137,12 +140,14 @@ export async function postSubmission(
 
 export async function approveSubmission(
   id: string,
-  payload: { wallet: string; signature: string; message: string },
+  payload?: { wallet: string; signature: string; message: string },
   signal?: AbortSignal,
 ): Promise<{
   id: string;
   approvals: number;
   threshold: number;
+  weight: number;
+  voterType: "holder" | "community";
   status: "pending" | "approved";
   listed: boolean;
   alreadyApproved: boolean;
@@ -154,13 +159,15 @@ export async function approveSubmission(
       "Content-Type": "application/json",
       Accept: "application/json",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payload ?? {}),
   });
   const data = (await res.json().catch(() => ({}))) as {
     error?: string;
     id?: string;
     approvals?: number;
     threshold?: number;
+    weight?: number;
+    voterType?: "holder" | "community";
     status?: "pending" | "approved";
     listed?: boolean;
     alreadyApproved?: boolean;
@@ -171,7 +178,9 @@ export async function approveSubmission(
   return {
     id: data.id || id,
     approvals: Number(data.approvals) || 0,
-    threshold: Number(data.threshold) || 5,
+    threshold: Number(data.threshold) || 15,
+    weight: Number(data.weight) || 1,
+    voterType: data.voterType === "holder" ? "holder" : "community",
     status: data.status === "approved" ? "approved" : "pending",
     listed: Boolean(data.listed),
     alreadyApproved: Boolean(data.alreadyApproved),

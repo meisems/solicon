@@ -82,7 +82,7 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
     summary: "What happens when you vote or suggest an entry.",
     paragraphs: [
       "A vote means “I found this useful”. Each network address can vote once per entry and up to 30 times an hour. People who share a connection may share that limit.",
-      "Suggestions enter the $SOLICON holder review queue. Holders sign a free message to prove ownership of a Solana wallet holding $SOLICON; once a suggestion reaches the required approval vote threshold, it is listed automatically. The submission limit is 5 an hour. Please do not include personal information.",
+      "Suggestions enter the review queue. Non-holders can vote (+1, deduped by hashed network address), and verified $SOLICON holders vote with 3× weight (+3, deduped by wallet). Once an entry reaches 15 votes (or 5 holder votes), it is listed automatically. The submission limit is 5 an hour. Please do not include personal information.",
     ],
   },
   {
@@ -122,7 +122,7 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
     codeBlock: {
       label: "Endpoints",
       content: `GET /api/config
-  siteName, tokenSymbol, tokenMint, tokenLaunched, approvalThreshold, hasDatabase
+  siteName, tokenSymbol, tokenMint, tokenLaunched, approvalThreshold, holderVoteWeight, hasDatabase
 
 GET /api/terms
   votes, pendingCount, storageMode
@@ -132,15 +132,15 @@ POST /api/terms/:slug/vote
   30 an hour per network address
 
 GET /api/submissions
-  pending, approved, threshold, storageMode
+  pending, approved, threshold, holderVoteWeight, storageMode
 
 POST /api/submissions
   201: id, entryType, status "pending", approvals, threshold
   5 an hour per network address, 4096 bytes at most
 
 POST /api/submissions/:id/approve
-  Requires valid Ed25519 signature + on-chain $SOLICON balance
-  Auto-lists entry when approvals reach threshold`,
+  Community vote (+1, hashed IP) or signed $SOLICON holder vote (+3, wallet + on-chain balance)
+  Auto-lists entry at threshold (15 votes / 5 holder votes)`,
     },
   },
 ];

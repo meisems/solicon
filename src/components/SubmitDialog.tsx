@@ -7,13 +7,14 @@ interface SubmitDialogProps {
   walletAddress: string | null;
   available: boolean;
   threshold: number;
+  holderThreshold: number;
   onSubmitted?: () => void;
   onClose: () => void;
 }
 
 const PARTS = ["noun", "verb", "adjective", "phrase", "acronym", "interjection"];
 
-export function SubmitDialog({ walletAddress, available, threshold, onSubmitted, onClose }: SubmitDialogProps) {
+export function SubmitDialog({ walletAddress, available, threshold, holderThreshold, onSubmitted, onClose }: SubmitDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const [isTerm, setIsTerm] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -76,8 +77,8 @@ export function SubmitDialog({ walletAddress, available, threshold, onSubmitted,
         {receipt ? (
           <div className="form-grid" role="status">
             <p className="notice is-ok">
-              Thank you. Your suggestion is now in the $SOLICON holder review queue. Once it reaches {threshold} holder
-              approvals, it will be listed automatically. Reference: <code>{receipt.slice(0, 8)}</code>
+              Thank you. Your suggestion is now in the review queue. It lists automatically at {threshold} community
+              votes (or {holderThreshold} verified $SOLICON holder votes). Reference: <code>{receipt.slice(0, 8)}</code>
             </p>
             <button type="button" className="btn-primary" onClick={() => ref.current?.close()}>
               Done

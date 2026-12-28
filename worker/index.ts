@@ -8,6 +8,7 @@ export interface Env {
   SOLICON_MINT?: string;
   LEX_MINT?: string;
   APPROVAL_THRESHOLD?: string;
+  HOLDER_VOTE_WEIGHT?: string;
   SOLANA_RPC_URL?: string;
   RATE_LIMIT_SALT?: string;
 }
@@ -44,8 +45,13 @@ const TERMS_CACHE_MS = 30_000;
 const DEFAULT_RPC_URL = "https://api.mainnet-beta.solana.com";
 
 function approvalThreshold(env: Env): number {
-  const parsed = Number.parseInt(env.APPROVAL_THRESHOLD || "5", 10);
-  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 5;
+  const parsed = Number.parseInt(env.APPROVAL_THRESHOLD || "15", 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 15;
+}
+
+function holderVoteWeight(env: Env): number {
+  const parsed = Number.parseInt(env.HOLDER_VOTE_WEIGHT || "3", 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 3;
 }
 
 function tokenMintOf(env: Env): string {
@@ -300,6 +306,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   const method = request.method.toUpperCase();
   const salt = env.RATE_LIMIT_SALT || "solicon-default-salt";
   const threshold = approvalThreshold(env);
+  const weightForHolder = holderVoteWeight(env);
   const tokenMint = tokenMintOf(env);
   const tokenLaunched = tokenMint.length > 0 && BASE58_ADDR_RE.test(tokenMint);
   const tokenSymbol = env.TOKEN_SYMBOL || "$SOLICON";
@@ -320,6 +327,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       tokenMint,
       tokenLaunched,
       approvalThreshold: threshold,
+      holderVoteWeight: weightForHolder,
       hasDatabase: Boolean(env.DB),
     });
   }
@@ -411,6 +419,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         pending: [],
         approved: [],
         threshold,
+        holderVoteWeight: weightForHolder,
         storageMode: "seed-only",
       });
     }
@@ -427,6 +436,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         pending: pendingRows.results.map(mapSubmissionRow),
         approved: approvedRows.results.map(mapSubmissionRow),
         threshold,
+        holderVoteWeight: weightForHolder,
         storageMode: "d1",
       });
     } catch {
@@ -434,6 +444,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         pending: [],
         approved: [],
         threshold,
+        holderVoteWeight: weightForHolder,
         storageMode: "seed-only",
       });
     }
@@ -547,6 +558,8 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   }
 
   // POST /api/submissions/:id/approve
+  // Non-holder (community) votes count as +1 (deduped by hashed IP).
+  // Verified $SOLICON holder votes (signed message + on-chain balance) count as +HOLDER_VOTE_WEIGHT (default 3).
   const approveMatch = path.match(/^\/api\/submissions\/([^/]+)\/approve$/);
   if (method === "POST" && approveMatch) {
     const id = approveMatch[1];
@@ -556,40 +569,22 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         503,
       );
     }
-    if (!tokenLaunched) {
-      return jsonResponse(
-        {
-          error: `${tokenSymbol} has not launched yet. Holder approval voting activates once the official mint is live.`,
-        },
-        403,
-      );
-    }
 
-    let body: Record<string, unknown> | null = null;
-    try {
-      body = await readJsonLimited(request);
-    } catch {
-      return jsonResponse({ error: "Invalid JSON payload." }, 400);
-    }
-    if (!body) {
-      return jsonResponse({ error: "Request body must be a JSON object under 4096 bytes." }, 400);
+    let body: Record<string, unknown> = {};
+    const contentLength = Number(request.headers.get("Content-Length") || "0");
+    if (contentLength > 0 || request.headers.get("Content-Type")?.includes("application/json")) {
+      try {
+        const parsed = await readJsonLimited(request);
+        if (parsed) body = parsed;
+      } catch {
+        return jsonResponse({ error: "Invalid JSON payload." }, 400);
+      }
     }
 
     const wallet = cleanText(body.wallet || "", 64);
     const signature = cleanText(body.signature || "", 200);
     const message = typeof body.message === "string" ? body.message : "";
-    const expectedMessage = `Solicon: approve submission ${id}`;
-
-    if (!BASE58_ADDR_RE.test(wallet)) {
-      return jsonResponse({ error: "Invalid Solana wallet address." }, 400);
-    }
-    if (message !== expectedMessage) {
-      return jsonResponse({ error: "Approval message does not match this submission." }, 401);
-    }
-    const validSig = await verifySolanaSignature(wallet, message, signature);
-    if (!validSig) {
-      return jsonResponse({ error: "Invalid wallet signature." }, 401);
-    }
+    const wantsHolderCheck = Boolean(wallet && signature && message && tokenLaunched);
 
     try {
       const ipHash = await hashClientIp(request, salt);
@@ -603,13 +598,29 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         return rateLimited("Approval rate limit reached. Try again later.", limit.retryAfterSeconds);
       }
 
-      const rpcUrl = (env.SOLANA_RPC_URL || DEFAULT_RPC_URL).trim();
-      const isHolder = await hasSoliconBalance(rpcUrl, wallet, tokenMint);
-      if (!isHolder) {
-        return jsonResponse(
-          { error: `Only ${tokenSymbol} holders can approve submissions.` },
-          403,
-        );
+      let voterKey = `ip:${ipHash}`;
+      let weight = 1;
+      let voterType: "holder" | "community" = "community";
+
+      if (wantsHolderCheck) {
+        const expectedMessage = `Solicon: approve submission ${id}`;
+        if (!BASE58_ADDR_RE.test(wallet)) {
+          return jsonResponse({ error: "Invalid Solana wallet address." }, 400);
+        }
+        if (message !== expectedMessage) {
+          return jsonResponse({ error: "Approval message does not match this submission." }, 401);
+        }
+        const validSig = await verifySolanaSignature(wallet, message, signature);
+        if (!validSig) {
+          return jsonResponse({ error: "Invalid wallet signature." }, 401);
+        }
+        const rpcUrl = (env.SOLANA_RPC_URL || DEFAULT_RPC_URL).trim();
+        const isHolder = await hasSoliconBalance(rpcUrl, wallet, tokenMint);
+        if (isHolder) {
+          voterKey = `wallet:${wallet}`;
+          weight = weightForHolder;
+          voterType = "holder";
+        }
       }
 
       const existing = await env.DB.prepare(
@@ -626,6 +637,8 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
           status: "approved",
           approvals: Number(existing.approvals) || 0,
           threshold,
+          weight,
+          voterType,
           listed: true,
           alreadyApproved: false,
         });
@@ -635,7 +648,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       const inserted = await env.DB.prepare(
         "INSERT OR IGNORE INTO submission_approvals (submission_id, wallet, created_at) VALUES (?, ?, ?)",
       )
-        .bind(id, wallet, nowIso)
+        .bind(id, voterKey, nowIso)
         .run();
 
       const alreadyApproved = (inserted.meta?.changes ?? 0) === 0;
@@ -644,11 +657,11 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 
       if (!alreadyApproved) {
         const updated = await env.DB.prepare(
-          "UPDATE submissions SET approvals = approvals + 1 WHERE id = ? RETURNING approvals",
+          "UPDATE submissions SET approvals = approvals + ? WHERE id = ? RETURNING approvals",
         )
-          .bind(id)
+          .bind(weight, id)
           .first<{ approvals: number }>();
-        approvals = Number(updated?.approvals) || approvals + 1;
+        approvals = Number(updated?.approvals) || approvals + weight;
 
         if (approvals >= threshold) {
           await env.DB.prepare(
@@ -665,6 +678,8 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
         id,
         approvals,
         threshold,
+        weight,
+        voterType,
         status,
         listed: status === "approved",
         alreadyApproved,

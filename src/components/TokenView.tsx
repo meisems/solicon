@@ -44,51 +44,43 @@ export function TokenView({
   onRefreshSubmissions,
 }: TokenViewProps) {
   const launched = Boolean(config.tokenLaunched && config.tokenMint);
-  const threshold = config.approvalThreshold || 5;
+  const threshold = config.approvalThreshold || 15;
+  const holderWeight = config.holderVoteWeight || 3;
+  const holderVotesNeeded = Math.ceil(threshold / holderWeight);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   async function handleApprove(sub: SubmissionRecord) {
     setNotice(null);
-    if (!launched) {
-      setNotice({
-        kind: "error",
-        text: `${config.tokenSymbol} has not launched yet. Holder approval voting activates once the official mint is live.`,
-      });
-      return;
-    }
-    if (!walletAddress || !walletSigner?.signMessage) {
-      setNotice({
-        kind: "error",
-        text: "Connect a Solana wallet that supports message signing to approve submissions.",
-      });
-      return;
-    }
-
     setBusyId(sub.id);
     try {
-      const message = `Solicon: approve submission ${sub.id}`;
-      const sigBytes = await walletSigner.signMessage(new TextEncoder().encode(message));
-      const res = await approveSubmission(sub.id, {
-        wallet: walletAddress,
-        signature: bytesToBase64(sigBytes),
-        message,
-      });
+      let signedPayload: { wallet: string; signature: string; message: string } | undefined;
+      if (launched && walletAddress && walletSigner?.signMessage) {
+        const message = `Solicon: approve submission ${sub.id}`;
+        const sigBytes = await walletSigner.signMessage(new TextEncoder().encode(message));
+        signedPayload = {
+          wallet: walletAddress,
+          signature: bytesToBase64(sigBytes),
+          message,
+        };
+      }
+      const res = await approveSubmission(sub.id, signedPayload);
       onRefreshSubmissions();
+      const label = res.voterType === "holder" ? `${config.tokenSymbol} holder (+${res.weight})` : `community (+${res.weight})`;
       if (res.listed) {
         setNotice({
           kind: "ok",
-          text: `"${sub.term}" reached ${res.approvals}/${res.threshold} ${config.tokenSymbol} holder approvals and was automatically listed!`,
+          text: `"${sub.term}" reached ${res.approvals}/${res.threshold} votes and was automatically listed!`,
         });
       } else if (res.alreadyApproved) {
         setNotice({
           kind: "ok",
-          text: `Your wallet already approved "${sub.term}" (${res.approvals}/${res.threshold}).`,
+          text: `You already approved "${sub.term}" (${res.approvals}/${res.threshold} votes).`,
         });
       } else {
         setNotice({
           kind: "ok",
-          text: `Approved "${sub.term}" (${res.approvals}/${res.threshold} ${config.tokenSymbol} holder approvals).`,
+          text: `Recorded ${label} approval for "${sub.term}" (${res.approvals}/${res.threshold} votes).`,
         });
       }
     } catch (err) {
@@ -138,7 +130,9 @@ export function TokenView({
           </div>
           <div>
             <dt>Auto-list rule</dt>
-            <dd>{threshold} approved votes from {config.tokenSymbol} holders</dd>
+            <dd>
+              {threshold} community votes (or {holderVotesNeeded} from {config.tokenSymbol} holders, {holderWeight}× weight)
+            </dd>
           </div>
           <div>
             <dt>Your wallet</dt>
@@ -167,8 +161,10 @@ export function TokenView({
         <section className="article-section" aria-labelledby="review-queue-heading">
           <h2 id="review-queue-heading">Holder review queue</h2>
           <p>
-            Every submitted slang term or guide topic goes into this queue for {config.tokenSymbol} holders to review.
-            Once an entry reaches <strong>{threshold} approved holder votes</strong>, it is listed automatically.
+            Every submitted slang term or guide topic enters this queue. Entries auto-list at{" "}
+            <strong>{threshold} votes</strong> — non-holders count for <strong>+1 vote</strong>, and verified{" "}
+            {config.tokenSymbol} holders count for <strong>+{holderWeight} votes</strong> ({holderVotesNeeded} holder
+            votes).
           </p>
           {notice && (
             <p className={`notice ${notice.kind === "ok" ? "is-ok" : "is-error"}`} role="status">
@@ -203,14 +199,14 @@ export function TokenView({
                     </div>
                     <div className="review-actions">
                       <span className="muted">
-                        {launched
-                          ? "Sign a free message to verify your wallet and $SOLICON balance."
-                          : `Activates when ${config.tokenSymbol} launches`}
+                        {launched && walletAddress
+                          ? `Connected wallet signs for ${holderWeight}× weight if holding ${config.tokenSymbol}, else +1 community vote.`
+                          : `Community vote (+1). ${config.tokenSymbol} holder ${holderWeight}× weight activates once live.`}
                       </span>
                       <button
                         type="button"
                         className="btn-secondary btn-compact"
-                        disabled={!launched || busyId === sub.id}
+                        disabled={busyId === sub.id}
                         onClick={() => void handleApprove(sub)}
                       >
                         {busyId === sub.id ? "Checking…" : "Approve"}

@@ -49,7 +49,8 @@ In **Workers & Pages → solicon → Settings**:
 - `SITE_NAME`: `Solicon`
 - `TOKEN_SYMBOL`: `$SOLICON`
 - `SOLICON_MINT`: leave empty (`""`) until the real SPL token mint is deployed; the Token page stays in Pre-Launch state while empty.
-- `APPROVAL_THRESHOLD`: `5` (number of `$SOLICON` holder approval votes required for a suggestion to list automatically).
+- `APPROVAL_THRESHOLD`: `15` (total approval votes required for a suggestion to list automatically).
+- `HOLDER_VOTE_WEIGHT`: `3` (`$SOLICON` holder votes count as 3×; non-holder community votes count as 1×).
 - `SOLANA_RPC_URL`: `https://api.mainnet-beta.solana.com` (or a dedicated mainnet RPC endpoint).
 
 ### Secrets (Encrypted)

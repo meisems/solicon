@@ -388,7 +388,8 @@ export default function App() {
         <SubmitDialog
           walletAddress={walletAddress}
           available={status === "live"}
-          threshold={config.approvalThreshold || 5}
+          threshold={config.approvalThreshold || 15}
+          holderThreshold={Math.ceil((config.approvalThreshold || 15) / (config.holderVoteWeight || 3))}
           onSubmitted={refreshSubmissions}
           onClose={() => setSubmitOpen(false)}
         />

@@ -38,8 +38,9 @@
     "TOKEN_SYMBOL": "$SOLICON",
     // Empty until the $SOLICON SPL mint is live. UI renders Pre-Launch state while empty.
     "SOLICON_MINT": "",
-    // Holder approvals required before a community submission auto-lists.
-    "APPROVAL_THRESHOLD": "5",
+    // Approval points required to auto-list (community vote = 1, $SOLICON holder vote = 3).
+    "APPROVAL_THRESHOLD": "15",
+    "HOLDER_VOTE_WEIGHT": "3",
     "SOLANA_RPC_URL": "https://api.mainnet-beta.solana.com"
     // RATE_LIMIT_SALT is configured as a Cloudflare Worker Secret (never committed here).
   }
