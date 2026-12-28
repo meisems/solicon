@@ -1,4 +1,4 @@
-// Cloudflare Worker for Solicon ($LEX).
+// Cloudflare Worker for Solicon ($SOLICON).
 // One Worker serves the API (worker/) and the built static site (dist/).
 // Deploy via Cloudflare dashboard Workers Builds (see docs/DEPLOY.md).
 {
@@ -7,6 +7,10 @@
   "main": "worker/index.ts",
   "compatibility_date": "2025-11-01",
   "observability": { "enabled": true },
+  "routes": [{ "pattern": "solicon.site", "custom_domain": true }],
+  // Keeps the free address, solicon.itstest.workers.dev, on as a backup.
+  "workers_dev": true,
+  "preview_urls": false,
 
   "assets": {
     "directory": "./dist",
@@ -34,9 +38,13 @@
 
   "vars": {
     "SITE_NAME": "Solicon",
-    "TOKEN_SYMBOL": "$LEX",
-    // Empty until the $LEX SPL mint is live. UI renders Pre-Launch TBD state while empty.
-    "LEX_MINT": ""
+    "TOKEN_SYMBOL": "$SOLICON",
+    // Official $SOLICON SPL mint address on Solana.
+    "SOLICON_MINT": "5j2NqMUQsScsfWspRCe5HH8DvQXWF4UxAcCwcrWQpump",
+    // Approval points required to auto-list (community vote = 1, $SOLICON holder vote = 3).
+    "APPROVAL_THRESHOLD": "15",
+    "HOLDER_VOTE_WEIGHT": "3",
+    "SOLANA_RPC_URL": "https://api.mainnet-beta.solana.com"
     // RATE_LIMIT_SALT is configured as a Cloudflare Worker Secret (never committed here).
   }
 }

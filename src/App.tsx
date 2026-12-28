@@ -13,7 +13,8 @@ import { VoteContext, type VoteState } from "./components/VoteButton";
 import { WalletButton } from "./components/WalletButton";
 import { ENCYCLOPEDIA_ARTICLES } from "./data/encyclopedia";
 import { LEXICON_ENTRIES } from "./data/lexicon";
-import { DEFAULT_CONFIG, fetchConfig, fetchTermsState, postVote, type AppConfig } from "./lib/api";
+import { DEFAULT_CONFIG, fetchConfig, fetchSubmissions, fetchTermsState, postVote, type AppConfig, type SubmissionRecord } from "./lib/api";
+import type { DetectedSolanaWallet } from "./lib/wallet";
 import { bootDone } from "./lib/boot";
 import { registerOfflineSupport } from "./lib/offline";
 import { Link, navigate, useLocation } from "./lib/router";
@@ -24,7 +25,7 @@ const NAV: { view: View; href: string; label: string; count?: number }[] = [
   { view: "decoder", href: "/decoder", label: "Decoder" },
   { view: "dictionary", href: "/dictionary", label: "Dictionary", count: LEXICON_ENTRIES.length },
   { view: "encyclopedia", href: "/encyclopedia", label: "Encyclopedia", count: ENCYCLOPEDIA_ARTICLES.length },
-  { view: "token", href: "/token", label: "$LEX token" },
+  { view: "token", href: "/token", label: "$SOLICON" },
   { view: "docs", href: "/docs", label: "Docs" },
 ];
 
@@ -59,6 +60,9 @@ export default function App() {
 
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletName, setWalletName] = useState<string | null>(null);
+  const [walletSigner, setWalletSigner] = useState<DetectedSolanaWallet | null>(null);
+  const [pendingSubmissions, setPendingSubmissions] = useState<SubmissionRecord[]>([]);
+  const [approvedSubmissions, setApprovedSubmissions] = useState<SubmissionRecord[]>([]);
 
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [offlineReady, setOfflineReady] = useState(false);
@@ -79,9 +83,10 @@ export default function App() {
     request.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 12_000);
     setStatus((s) => (s === "live" ? s : "loading"));
-    const [cfg, terms] = await Promise.allSettled([
+    const [cfg, terms, subs] = await Promise.allSettled([
       fetchConfig(controller.signal),
       fetchTermsState(controller.signal),
+      fetchSubmissions(controller.signal),
     ]);
     window.clearTimeout(timeout);
     if (request.current !== controller) return; // A newer request took over.
@@ -94,6 +99,10 @@ export default function App() {
       setStatus("live");
     } else {
       setStatus("unavailable");
+    }
+    if (subs.status === "fulfilled") {
+      setPendingSubmissions(subs.value.pending);
+      setApprovedSubmissions(subs.value.approved);
     }
   }, []);
 
@@ -199,20 +208,48 @@ export default function App() {
     setSubmitOpen(true);
   }, []);
 
+  const refreshSubmissions = useCallback(() => {
+    void fetchSubmissions()
+      .then((res) => {
+        setPendingSubmissions(res.pending);
+        setApprovedSubmissions(res.approved);
+      })
+      .catch(() => {
+        /* keep previous state if offline */
+      });
+  }, []);
+
   const page = () => {
     const { view, slug } = route;
     switch (view) {
       case "dashboard":
         return <DashboardView />;
       case "dictionary":
-        return slug ? <TermView key={slug} slug={slug} /> : <DictionaryView search={search} onSubmit={openSubmit} />;
+        return slug ? (
+          <TermView key={slug} slug={slug} />
+        ) : (
+          <DictionaryView
+            search={search}
+            onSubmit={openSubmit}
+            communityEntries={approvedSubmissions}
+          />
+        );
       case "encyclopedia":
         return slug ? <GuideView key={slug} slug={slug} /> : <EncyclopediaView />;
       case "decoder":
         return <DecoderView onSubmit={openSubmit} />;
       case "token":
         return (
-          <TokenView config={config} loaded={configLoaded} walletAddress={walletAddress} walletName={walletName} />
+          <TokenView
+            config={config}
+            loaded={configLoaded}
+            walletAddress={walletAddress}
+            walletName={walletName}
+            walletSigner={walletSigner}
+            pendingSubmissions={pendingSubmissions}
+            approvedSubmissions={approvedSubmissions}
+            onRefreshSubmissions={refreshSubmissions}
+          />
         );
       case "docs":
         return <DocsView slug={slug} />;
@@ -295,13 +332,15 @@ export default function App() {
             <WalletButton
               address={walletAddress}
               walletName={walletName}
-              onConnect={(address, name) => {
+              onConnect={(address, name, wallet) => {
                 setWalletAddress(address);
                 setWalletName(name);
+                setWalletSigner(wallet);
               }}
               onDisconnect={() => {
                 setWalletAddress(null);
                 setWalletName(null);
+                setWalletSigner(null);
               }}
             />
             <ThemeToggle />
@@ -349,6 +388,9 @@ export default function App() {
         <SubmitDialog
           walletAddress={walletAddress}
           available={status === "live"}
+          threshold={config.approvalThreshold || 15}
+          holderThreshold={Math.ceil((config.approvalThreshold || 15) / (config.holderVoteWeight || 3))}
+          onSubmitted={refreshSubmissions}
           onClose={() => setSubmitOpen(false)}
         />
       )}

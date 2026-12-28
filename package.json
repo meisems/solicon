@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Solicon ($LEX): crypto slang dictionary, decoder, and encyclopedia.",
+  "description": "Solicon ($SOLICON): crypto slang dictionary, decoder, and encyclopedia.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -28,6 +28,7 @@
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
     "esbuild": "^0.25.12",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "wrangler": "^4.14.0"

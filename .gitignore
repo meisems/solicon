@@ -5,3 +5,10 @@ dist/
 .env.*
 *.log
 .DS_Store
+marketing/receipts.json
+marketing/shots/
+marketing/exports/
+marketing/video/build/
+marketing/video/voice/
+marketing/video/*.mp4
+marketing/video/thumb.jpg

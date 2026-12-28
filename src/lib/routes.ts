@@ -86,8 +86,8 @@ export function pageMeta({ view, slug }: Route): PageMeta {
       };
     case "token":
       return {
-        title: "$LEX token status — Solicon",
-        description: "Whether the $LEX token has launched, its mint address if it has, and what is only planned.",
+        title: "$SOLICON token & holder review — Solicon",
+        description: "Whether $SOLICON has launched, its mint address if live, and the holder review queue for auto-listing community entries.",
       };
     case "docs":
       return {

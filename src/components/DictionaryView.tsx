@@ -8,6 +8,7 @@ import {
   getAlphabetLetters,
   type LexiconEntry,
 } from "../data/lexicon";
+import type { SubmissionRecord } from "../lib/api";
 import { searchTerms } from "../lib/search";
 import { termPath } from "../lib/routes";
 import { Link, navigate } from "../lib/router";
@@ -33,7 +34,15 @@ function Row({ entry }: { entry: LexiconEntry }) {
   );
 }
 
-export function DictionaryView({ search, onSubmit }: { search: string; onSubmit: () => void }) {
+export function DictionaryView({
+  search,
+  onSubmit,
+  communityEntries = [],
+}: {
+  search: string;
+  onSubmit: () => void;
+  communityEntries?: SubmissionRecord[];
+}) {
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const urlQuery = params.get("q") ?? "";
   const chain = LEXICON_CHAINS.find((c) => c === params.get("chain"));
@@ -204,6 +213,25 @@ export function DictionaryView({ search, onSubmit }: { search: string; onSubmit:
           </>
         )}
       </div>
+
+      {communityEntries.length > 0 && !filtered && (
+        <section className="folio" style={{ marginTop: "1.25rem" }} aria-labelledby="community-heading">
+          <div className="folio-head">
+            <p id="community-heading">Approved by $SOLICON holders</p>
+            <p>{communityEntries.length} auto-listed</p>
+          </div>
+          <ul className="term-rows">
+            {communityEntries.map((entry) => (
+              <li key={entry.id}>
+                <div className="term-row">
+                  <span className="term-row-word">{entry.term}</span>
+                  <span className="term-row-gloss">{entry.definition}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }

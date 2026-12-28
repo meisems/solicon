@@ -82,17 +82,17 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
     summary: "What happens when you vote or suggest an entry.",
     paragraphs: [
       "A vote means “I found this useful”. Each network address can vote once per entry and up to 30 times an hour. People who share a connection may share that limit.",
-      "Suggestions go into a private queue and are never published automatically. The limit is 5 an hour. Please do not include personal information.",
+      "Suggestions enter the review queue. Non-holders can vote (+1, deduped by hashed network address), and verified $SOLICON holders vote with 3× weight (+3, deduped by wallet). Once an entry reaches 15 votes (or 5 holder votes), it is listed automatically. The submission limit is 5 an hour. Please do not include personal information.",
     ],
   },
   {
     id: "wallet-token",
     group: "Platform",
-    title: "Wallets and $LEX",
+    title: "Wallets and $SOLICON",
     summary: "What connecting a wallet does, and where the token stands.",
     paragraphs: [
-      "Connecting a wallet shows your public address on this device. Solicon never asks for a signature, a transaction or a recovery phrase. The address is sent to us only if you tick the box to attach it to a suggestion.",
-      "The $LEX page shows a mint address only when one has been officially set. Until then it says the token has not launched. The ideas listed there are not commitments.",
+      "Connecting a wallet shows your public address on this device. Reading never needs a signature, transaction, or recovery phrase. Solicon only asks for a free off-chain message signature if you choose to approve a community submission as a $SOLICON holder.",
+      "The $SOLICON page shows a mint address only when one has been officially set. Until then it says the token has not launched and holder approval voting remains paused.",
     ],
   },
   {
@@ -114,15 +114,15 @@ export const PUBLIC_DOCS: PublicDocSection[] = [
     id: "api",
     group: "Platform",
     title: "API",
-    summary: "The four endpoints behind votes and suggestions.",
+    summary: "The six endpoints behind votes, submissions, and holder review.",
     paragraphs: [
       "Responses are JSON and are never cached. Requests that change something are refused when they come from another website.",
-      "Errors have the form `{ \"error\": \"…\" }`. An unknown entry returns 404, a reached limit returns 429, and 503 means the database is unavailable.",
+      "Errors have the form `{ \"error\": \"…\" }`. An unknown entry returns 404, an invalid signature returns 401, a non-holder or pre-launch approval returns 403, a reached limit returns 429, and 503 means the database is unavailable.",
     ],
     codeBlock: {
       label: "Endpoints",
       content: `GET /api/config
-  siteName, tokenSymbol, tokenMint, tokenLaunched, hasDatabase
+  siteName, tokenSymbol, tokenMint, tokenLaunched, approvalThreshold, holderVoteWeight, hasDatabase
 
 GET /api/terms
   votes, pendingCount, storageMode
@@ -131,9 +131,16 @@ POST /api/terms/:slug/vote
   slug, votes, alreadyVoted
   30 an hour per network address
 
+GET /api/submissions
+  pending, approved, threshold, holderVoteWeight, storageMode
+
 POST /api/submissions
-  201: id, status "pending"
-  5 an hour per network address, 4096 bytes at most`,
+  201: id, entryType, status "pending", approvals, threshold
+  5 an hour per network address, 4096 bytes at most
+
+POST /api/submissions/:id/approve
+  Community vote (+1, hashed IP) or signed $SOLICON holder vote (+3, wallet + on-chain balance)
+  Auto-lists entry at threshold (15 votes / 5 holder votes)`,
     },
   },
 ];
