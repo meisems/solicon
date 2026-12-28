@@ -36,8 +36,8 @@
   "vars": {
     "SITE_NAME": "Solicon",
     "TOKEN_SYMBOL": "$SOLICON",
-    // Empty until the $SOLICON SPL mint is live. UI renders Pre-Launch state while empty.
-    "SOLICON_MINT": "",
+    // Official $SOLICON SPL mint address on Solana.
+    "SOLICON_MINT": "5j2NqMUQsScsfWspRCe5HH8DvQXWF4UxAcCwcrWQpump",
     // Approval points required to auto-list (community vote = 1, $SOLICON holder vote = 3).
     "APPROVAL_THRESHOLD": "15",
     "HOLDER_VOTE_WEIGHT": "3",
