@@ -8,6 +8,9 @@
   "compatibility_date": "2025-11-01",
   "observability": { "enabled": true },
   "routes": [{ "pattern": "solicon.site", "custom_domain": true }],
+  // Keeps the free address, solicon.itstest.workers.dev, on as a backup.
+  "workers_dev": true,
+  "preview_urls": false,
 
   "assets": {
     "directory": "./dist",
