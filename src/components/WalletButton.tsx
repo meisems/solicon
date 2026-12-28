@@ -9,7 +9,7 @@ import {
 interface WalletButtonProps {
   address: string | null;
   walletName: string | null;
-  onConnect: (address: string, name: string) => void;
+  onConnect: (address: string, name: string, wallet: DetectedSolanaWallet) => void;
   onDisconnect: () => void;
 }
 
@@ -57,7 +57,7 @@ export function WalletButton({
     try {
       const addr = await wallet.connect();
       setActiveWallet(wallet);
-      onConnect(addr, wallet.name);
+      onConnect(addr, wallet.name, wallet);
       setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Wallet connection cancelled.");
@@ -97,7 +97,7 @@ export function WalletButton({
               <p className="wallet-popover-title">Connected · {walletName || "Solana"}</p>
               <p className="wallet-address-full">{address}</p>
               <p className="wallet-popover-note" style={{ marginBottom: "0.7rem" }}>
-                Shown on this device only. Solicon never asks you to sign anything.
+                Connected locally. Solicon only asks for a signature if you approve a community submission as a $SOLICON holder.
               </p>
               <button type="button" className="btn-secondary btn-compact" onClick={handleDisconnect}>
                 Disconnect

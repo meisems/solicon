@@ -74,7 +74,7 @@ export function soliconPages(): Plugin {
     closeBundle() {
       // Set SITE_URL (e.g. https://example.com) as a build variable to get
       // canonical links, share images and a sitemap, which need absolute URLs.
-      const site = (process.env.SITE_URL ?? "").replace(/\/+$/, "");
+      const site = (process.env.SITE_URL ?? "https://solicon.site").replace(/\/+$/, "");
       const assets = fs.readdirSync(path.join(dist, "assets"));
       const preload = ["newsreader-latin-600-normal", "plus-jakarta-sans-latin-400-normal"]
         .map((name) => assets.find((f) => f.startsWith(name) && f.endsWith(".woff2")))

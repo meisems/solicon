@@ -1,4 +1,4 @@
-# Solicon ($LEX) — Operator Deployment Guide (Cloudflare Dashboard)
+# Solicon ($SOLICON) — Operator Deployment Guide (Cloudflare Dashboard)
 
 This file is strictly for operators and is **not** bundled into the public web app (`src/`).
 
@@ -47,8 +47,10 @@ In **Workers & Pages → solicon → Settings**:
 
 ### Environment Variables (Plaintext)
 - `SITE_NAME`: `Solicon`
-- `TOKEN_SYMBOL`: `$LEX`
-- `LEX_MINT`: leave empty (`""`) until the real SPL token mint is deployed; the Token page stays in Pre-Launch TBD state while empty.
+- `TOKEN_SYMBOL`: `$SOLICON`
+- `SOLICON_MINT`: leave empty (`""`) until the real SPL token mint is deployed; the Token page stays in Pre-Launch state while empty.
+- `APPROVAL_THRESHOLD`: `5` (number of `$SOLICON` holder approval votes required for a suggestion to list automatically).
+- `SOLANA_RPC_URL`: `https://api.mainnet-beta.solana.com` (or a dedicated mainnet RPC endpoint).
 
 ### Secrets (Encrypted)
 - `RATE_LIMIT_SALT`: generate a strong random string (at least 32 chars) and save it as a Secret so hashed IP rate-limit keys cannot be guessed. If it is missing, the Worker falls back to a public default and logs a warning. Changing it later lets everyone vote once more, because old receipts no longer match.
@@ -77,6 +79,6 @@ Each Cloudflare service has a distinct, justified role:
 ## 7. Usage Monitoring, Moderation & Rollback
 
 - **Monitoring:** Check **Workers & Pages → solicon → Metrics** and **D1 → solicon → Metrics** for error rates, latency, and daily rows read/written.
-- **Moderation:** Review community submissions inside D1 (`SELECT * FROM submissions WHERE status = 'pending' ORDER BY created_at DESC LIMIT 50;`). Approved entries should be moved manually into `src/data/lexicon.ts` or `src/data/encyclopedia.ts` via PR and updated to `status = 'approved'`.
+- **Moderation:** Suggestions enter the `$SOLICON` holder review queue (`status = 'pending'`). Once a suggestion reaches `APPROVAL_THRESHOLD` unique holder approvals verified by Ed25519 signature and on-chain SPL balance, it is automatically set to `status = 'approved'` and listed on the site. Operators can inspect the queue in D1 (`SELECT * FROM submissions ORDER BY created_at DESC LIMIT 50;`).
 - **Rollback:** Under **Workers & Pages → solicon → Deployments**, pick the previous healthy deployment and click **Rollback**. Static assets and Worker code roll back together; keep D1 migrations backward-compatible.
 - **Backups:** Periodically export D1 via dashboard or `wrangler d1 export solicon --remote --output=backup.sql` before destructive schema edits.
